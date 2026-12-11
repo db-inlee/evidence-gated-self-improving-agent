@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-043",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-774fd83dc0e4",
+    "case-ab3a1362398a",
+    "case-d23e4237f656",
+    "case-5ad21c4de0b1",
+    "case-d99759ceca44",
+    "case-2ccc5118eb75"
+  ],
+  "hypothesis": "Several bad actions rolled back a deployment that could not have caused the incident because the degradation was already underway first. Adding an explicit guard against reversing a later deployment should reduce choosing an unrelated intervention.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "none"
+  }
+}

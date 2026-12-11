@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-093",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-2ccc5118eb75",
+    "case-600ca04e884e",
+    "case-3a3f1cd62adf",
+    "case-b53d4a47dfac",
+    "case-8e2bcfc02ae2",
+    "case-8ec326a79c76"
+  ],
+  "hypothesis": "The agent is terminating too quickly once it sees a recent deployment and healthy dependencies. Forcing one more live service-metrics check at the rollback decision point should reduce acting on an initial snapshot without fully confirming the current state.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

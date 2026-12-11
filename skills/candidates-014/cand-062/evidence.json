@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-062",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-d23e4237f656",
+    "case-c03e5d1c4a7a",
+    "case-62bc5b30981d",
+    "case-757a04b24d4c",
+    "case-a472d5a43ee1",
+    "case-774fd83dc0e4"
+  ],
+  "hypothesis": "The current rollback rule treats a recent deployment as sufficient cause, which led to reverting changes that were not actually responsible for the incident. Replacing that intervention with a no-change disposition should reduce harmful reversions when deployment evidence is only circumstantial.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

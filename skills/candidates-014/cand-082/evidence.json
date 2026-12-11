@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-082",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-c03e5d1c4a7a",
+    "case-f9804e882f6a",
+    "case-ea8b19e3ce78",
+    "case-8ec326a79c76",
+    "case-774fd83dc0e4",
+    "case-eacaf3e3e081"
+  ],
+  "hypothesis": "Some bad rollbacks may occur when demand has fallen rather than risen, which makes a recent deployment less likely to be the immediate cause of the alert. Adding a below-baseline traffic escape hatch should steer those cases away from unnecessary rollback.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "up"
+  }
+}

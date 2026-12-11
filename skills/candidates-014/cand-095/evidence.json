@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-095",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-6cfa32634c18",
+    "case-2ccc5118eb75",
+    "case-c03e5d1c4a7a",
+    "case-a56286e267e3",
+    "case-2dde3ada1a19",
+    "case-8e2bcfc02ae2"
+  ],
+  "hypothesis": "Several bad actions rolled back the newest deployment even though the service had already begun degrading earlier. Tightening the rollback rule so the candidate change must be the last change before the regression should reduce reversions of unrelated deployments.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

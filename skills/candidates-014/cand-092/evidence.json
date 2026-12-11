@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-092",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-2ccc5118eb75",
+    "case-ab9e0efa7e78",
+    "case-ea8b19e3ce78",
+    "case-600ca04e884e",
+    "case-f6b07c34f262",
+    "case-824471f726a9"
+  ],
+  "hypothesis": "Some bad rollbacks happened when deployments straddled the regression start, which makes the newest rollback target ambiguous and can revert a change that did not cause the incident. Adding a conservative observe-only rule for that split should avoid those misattributed reversions.",
+  "expected_effect": {
+    "cd": "none",
+    "es": "up"
+  }
+}

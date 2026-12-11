@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-047",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-5ad21c4de0b1",
+    "case-c03e5d1c4a7a",
+    "case-14a20d5d1bed",
+    "case-0013a1bdebe6",
+    "case-850e0b013255",
+    "case-c865a2f13729"
+  ],
+  "hypothesis": "The agent is treating the mere presence of a recent deployment as enough to act. Making the timing comparison explicit should slow that reflex and force causal validation before a terminating action is chosen.",
+  "expected_effect": {
+    "cd": "none",
+    "es": "up"
+  }
+}

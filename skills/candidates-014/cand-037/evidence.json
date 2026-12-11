@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-037",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-2dde3ada1a19",
+    "case-8ec326a79c76",
+    "case-ea8b19e3ce78",
+    "case-0013a1bdebe6",
+    "case-14a20d5d1bed",
+    "case-5ad21c4de0b1"
+  ],
+  "hypothesis": "Several bad rollbacks happened because the agent did not internalize that the service was already degrading before the newest deployment. Making the regression start time an explicit part of the first investigation step should improve temporal reasoning and reduce rollbacks of changes that could not have caused the incident.",
+  "expected_effect": {
+    "cd": "none",
+    "es": "up"
+  }
+}

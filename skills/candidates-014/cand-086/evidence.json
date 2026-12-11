@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-086",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-d99759ceca44",
+    "case-ab29bf08ed3a",
+    "case-ab9e0efa7e78",
+    "case-600ca04e884e",
+    "case-7e247a084e9e",
+    "case-b52faebec95b"
+  ],
+  "hypothesis": "The agent is often taking a terminating action before it has established whether demand changed at all. Making the request-rate comparison an explicit early step should reduce early rollback decisions made without basic load context.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-081",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-eacaf3e3e081",
+    "case-a56286e267e3",
+    "case-774fd83dc0e4",
+    "case-c96f566e928f",
+    "case-8e2bcfc02ae2",
+    "case-ea8b19e3ce78"
+  ],
+  "hypothesis": "Several bad dispositions happened in incidents that already showed strong saturation, where capacity pressure was a better fit than a bad release. Adding an early scaling path for the specific pattern of latency plus high CPU should reduce unnecessary rollbacks in those cases.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

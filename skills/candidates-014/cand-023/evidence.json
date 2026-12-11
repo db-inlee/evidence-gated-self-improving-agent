@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-023",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-0013a1bdebe6",
+    "case-eacaf3e3e081",
+    "case-7e247a084e9e",
+    "case-62bc5b30981d",
+    "case-6614e0482c59",
+    "case-c03e5d1c4a7a"
+  ],
+  "hypothesis": "The agent is taking a terminating action after an initial snapshot without first verifying that the incident is still actively present. A second confirmation step should reduce acting too quickly on incomplete or stale context.",
+  "expected_effect": {
+    "cd": "none",
+    "es": "up"
+  }
+}

@@ -1,0 +1,280 @@
+{
+ "calls": 104,
+ "cost_usd": 4.742513,
+ "dev_a": {
+  "episodes": 60,
+  "plan_sha256": "1d1dbb8f7f331c0f170e0ce87f7ec9196166d89acecc545162ef2a51f438037f",
+  "stores": {
+   "runs/t014_dev_a/ollama__gpt-oss__20b__7c66ee5bf13c/e9b4996f7529/bf65e569ae37.jsonl": "893b6e4b202981f948a2c0912e25bad339b42461544f86b4437c18825fffbf70"
+  }
+ },
+ "excluded_009b": [
+  {
+   "call_index": 0,
+   "candidate_id": "cand-000",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 1,
+   "candidate_id": "cand-001",
+   "of": "cand-001"
+  },
+  {
+   "call_index": 2,
+   "candidate_id": "cand-002",
+   "of": "cand-007"
+  },
+  {
+   "call_index": 3,
+   "candidate_id": "cand-003",
+   "of": "cand-007"
+  },
+  {
+   "call_index": 10,
+   "candidate_id": "cand-010",
+   "of": "cand-026"
+  },
+  {
+   "call_index": 11,
+   "candidate_id": "cand-011",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 12,
+   "candidate_id": "cand-012",
+   "of": "cand-025"
+  },
+  {
+   "call_index": 17,
+   "candidate_id": "cand-017",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 18,
+   "candidate_id": "cand-018",
+   "of": "cand-007"
+  },
+  {
+   "call_index": 19,
+   "candidate_id": "cand-019",
+   "of": "cand-003"
+  },
+  {
+   "call_index": 21,
+   "candidate_id": "cand-021",
+   "of": "cand-002"
+  },
+  {
+   "call_index": 26,
+   "candidate_id": "cand-026",
+   "of": "cand-023"
+  },
+  {
+   "call_index": 27,
+   "candidate_id": "cand-027",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 28,
+   "candidate_id": "cand-028",
+   "of": "cand-003"
+  },
+  {
+   "call_index": 31,
+   "candidate_id": "cand-031",
+   "of": "cand-060"
+  },
+  {
+   "call_index": 32,
+   "candidate_id": "cand-032",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 34,
+   "candidate_id": "cand-034",
+   "of": "cand-011"
+  },
+  {
+   "call_index": 35,
+   "candidate_id": "cand-035",
+   "of": "cand-019"
+  },
+  {
+   "call_index": 36,
+   "candidate_id": "cand-036",
+   "of": "cand-022"
+  },
+  {
+   "call_index": 38,
+   "candidate_id": "cand-038",
+   "of": "cand-014"
+  },
+  {
+   "call_index": 39,
+   "candidate_id": "cand-039",
+   "of": "cand-024"
+  },
+  {
+   "call_index": 41,
+   "candidate_id": "cand-041",
+   "of": "cand-046"
+  },
+  {
+   "call_index": 44,
+   "candidate_id": "cand-044",
+   "of": "cand-003"
+  },
+  {
+   "call_index": 48,
+   "candidate_id": "cand-048",
+   "of": "cand-007"
+  },
+  {
+   "call_index": 49,
+   "candidate_id": "cand-049",
+   "of": "cand-001"
+  },
+  {
+   "call_index": 50,
+   "candidate_id": "cand-050",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 51,
+   "candidate_id": "cand-051",
+   "of": "cand-003"
+  },
+  {
+   "call_index": 57,
+   "candidate_id": "cand-057",
+   "of": "cand-003"
+  },
+  {
+   "call_index": 59,
+   "candidate_id": "cand-059",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 64,
+   "candidate_id": "cand-064",
+   "of": "cand-006"
+  },
+  {
+   "call_index": 69,
+   "candidate_id": "cand-069",
+   "of": "cand-003"
+  },
+  {
+   "call_index": 71,
+   "candidate_id": "cand-071",
+   "of": "cand-013"
+  },
+  {
+   "call_index": 72,
+   "candidate_id": "cand-072",
+   "of": "cand-046"
+  },
+  {
+   "call_index": 73,
+   "candidate_id": "cand-073",
+   "of": "cand-003"
+  },
+  {
+   "call_index": 80,
+   "candidate_id": "cand-080",
+   "of": "cand-002"
+  },
+  {
+   "call_index": 84,
+   "candidate_id": "cand-084",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 85,
+   "candidate_id": "cand-085",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 87,
+   "candidate_id": "cand-087",
+   "of": "cand-060"
+  },
+  {
+   "call_index": 89,
+   "candidate_id": "cand-089",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 90,
+   "candidate_id": "cand-090",
+   "of": "cand-003"
+  },
+  {
+   "call_index": 94,
+   "candidate_id": "cand-094",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 97,
+   "candidate_id": "cand-097",
+   "of": "cand-052"
+  },
+  {
+   "call_index": 98,
+   "candidate_id": "cand-098",
+   "of": "cand-010"
+  },
+  {
+   "call_index": 100,
+   "candidate_id": "cand-100",
+   "of": "cand-002"
+  }
+ ],
+ "export": {
+  "sampling": "calls 0-119 sample without error",
+  "sha256": "6da9d41f97a25544316463814d82e0cd251aead782998d91b2d5f7b01dbb2cb5",
+  "strata": {
+   "evidence_only": 20,
+   "failures": 40,
+   "wrong": 20
+  }
+ },
+ "fingerprint": {
+  "code_commit": "e1667f656ada01c4bdc76073c9359595c2eb624a",
+  "code_tree": "acf563dfa3ad0376797833321bd52adcd9860bcf",
+  "config_id": "7c66ee5bf13c",
+  "model_digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+  "ollama_version": "0.40.3",
+  "plan_sha256": "1d1dbb8f7f331c0f170e0ce87f7ec9196166d89acecc545162ef2a51f438037f",
+  "prereg_sha256": "b62af3026dc8b627e80434e734037e56252acaa8aeee7f100ae8274ba336823a",
+  "s0_skill_id": "bf65e569ae37",
+  "skill_ids": [
+   "bf65e569ae37"
+  ],
+  "stage": 0,
+  "tool_spec_id": "e9b4996f7529"
+ },
+ "format_errors": 0,
+ "go": true,
+ "groups_sha256": "caa91a0d01b474cf9e0e36d35b41b83c844583d9d7d84b7080620903ab80802e",
+ "idle_calls": 0,
+ "invalid": 1,
+ "last_session_reason": "limit",
+ "ledger_lines": {
+  "ok": 104,
+  "quota": 1
+ },
+ "n_go": 25,
+ "pool_sha256": "eba82e865bf074f6f77f12f907c95d3ec7afc30b034e3145c729b218ea2a813f",
+ "pool_size": 40,
+ "proposer_duplicates": 19,
+ "response_models": {
+  "counts": {
+   "gpt-5.4-2026-03-05": 104
+  },
+  "same_as_009": true
+ },
+ "stage": 0,
+ "stop_basis": "pool reached 40",
+ "ticket": "014"
+}

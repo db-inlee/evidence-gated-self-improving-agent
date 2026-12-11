@@ -1,0 +1,243 @@
+{
+  "stage": "after the POOL-014 freeze, before any Dev-B run",
+  "labeled_by": "Claude (Claude Code), by reading each pool candidate's S0 diff; no gate or oracle value existed",
+  "method": "one group per change intent, as in Ticket 009b preregistration 6.6 and plans/ticket-009b-pool-groups.json: same condition or signal, same action and same place in the skill; a different signal, action or place is a different group",
+  "labeled_at": "2026-12-12",
+  "n_groups": 30,
+  "n_ideas_read": 40,
+  "pool_sha256": "eba82e865bf074f6f77f12f907c95d3ec7afc30b034e3145c729b218ea2a813f",
+  "groups": {
+    "G01": {
+      "label": "new step before rule 4: with multiple recent deployments, do not roll back; keep inspecting",
+      "calls": [
+        4
+      ]
+    },
+    "G02": {
+      "label": "rule 4 condition: roll back only if the service is not resource-saturated",
+      "calls": [
+        5
+      ]
+    },
+    "G03": {
+      "label": "rule 4 condition: roll back only if the deployment precedes or coincides with the regression start",
+      "calls": [
+        6,
+        13,
+        16,
+        33,
+        67,
+        95
+      ]
+    },
+    "G04": {
+      "label": "rule 4 deferred: inspect resource usage and traffic before rollback",
+      "calls": [
+        7
+      ]
+    },
+    "G05": {
+      "label": "rule 5 replaced: a dependency outage that started after the regression is not the cause",
+      "calls": [
+        8
+      ]
+    },
+    "G06": {
+      "label": "new step 2: compare current request rate with baseline",
+      "calls": [
+        9,
+        86
+      ]
+    },
+    "G07": {
+      "label": "rule 4 condition: roll back only if the deployment is the strongest remaining explanation",
+      "calls": [
+        14
+      ]
+    },
+    "G08": {
+      "label": "rule 4 deferred: inspect resource (CPU) usage before rollback",
+      "calls": [
+        15,
+        46,
+        68
+      ]
+    },
+    "G09": {
+      "label": "rule 4 condition: roll back only if request rate is not above baseline",
+      "calls": [
+        22
+      ]
+    },
+    "G10": {
+      "label": "new step 4: reconfirm the degradation before any disposition",
+      "calls": [
+        23
+      ]
+    },
+    "G11": {
+      "label": "rule 4 condition: roll back only if exactly one recent deployment exists",
+      "calls": [
+        24
+      ]
+    },
+    "G12": {
+      "label": "step 1: include CPU saturation in the first metrics check",
+      "calls": [
+        30
+      ]
+    },
+    "G13": {
+      "label": "step 1: note when the regression began",
+      "calls": [
+        37
+      ]
+    },
+    "G14": {
+      "label": "rule 4 deferred: compare request rate with baseline before changing the service",
+      "calls": [
+        42
+      ]
+    },
+    "G15": {
+      "label": "rule 4 replaced: do not roll back a deployment that began after the regression",
+      "calls": [
+        43
+      ]
+    },
+    "G16": {
+      "label": "rule 4 deferred: compare deployment time with the regression start",
+      "calls": [
+        47,
+        103
+      ]
+    },
+    "G17": {
+      "label": "rule 6: scale when traffic and resource usage both rose",
+      "calls": [
+        54
+      ]
+    },
+    "G18": {
+      "label": "new step 2: if CPU is elevated, check traffic next",
+      "calls": [
+        56
+      ]
+    },
+    "G19": {
+      "label": "new rule 7: scale when CPU is high and request rate is near baseline",
+      "calls": [
+        58
+      ]
+    },
+    "G20": {
+      "label": "rule 4 condition: roll back only if the deployment preceded the regression, otherwise observe",
+      "calls": [
+        60
+      ]
+    },
+    "G21": {
+      "label": "rule 4 action: observe instead of rolling back",
+      "calls": [
+        62
+      ]
+    },
+    "G22": {
+      "label": "rule 4 condition: roll back only if errors are the primary sign",
+      "calls": [
+        63
+      ]
+    },
+    "G23": {
+      "label": "new step 3: compare the regression start with the latest deployment time",
+      "calls": [
+        65
+      ]
+    },
+    "G24": {
+      "label": "rule 4 replaced: roll back only if deployed before the regression (dependency condition dropped)",
+      "calls": [
+        70
+      ]
+    },
+    "G25": {
+      "label": "new step 4: with a recent deployment and elevated CPU, observe",
+      "calls": [
+        78
+      ]
+    },
+    "G26": {
+      "label": "rule 4 action: scale when latency and CPU are high",
+      "calls": [
+        81
+      ]
+    },
+    "G27": {
+      "label": "rule 6: observe when request rate is below baseline",
+      "calls": [
+        82
+      ]
+    },
+    "G28": {
+      "label": "step 2: treat a deployment as a rollback candidate only if it preceded the regression",
+      "calls": [
+        83,
+        91
+      ]
+    },
+    "G29": {
+      "label": "new step 4: observe when deployments straddle the regression start",
+      "calls": [
+        92
+      ]
+    },
+    "G30": {
+      "label": "rule 4 deferred: re-check service metrics before deciding",
+      "calls": [
+        93
+      ]
+    }
+  },
+  "call_sha256": {
+    "4": "4eba5b1b4acd5cf9ccd469f6a5cc27cd36ad93c431e2f8bd0903dc27d51ac39b",
+    "5": "2f8b338a4bd6fc9ca69c5e4cf3b01530fd8c34c2e0721acc2cdccf23da9c7685",
+    "6": "70fab29844d782b32bd19e150b36626ff73ebbd589b07f21251b721d059b27ba",
+    "7": "00650d9357d40b5b7cd10ac3fdf9a4c5838b02f6ee33232a26522e397498353d",
+    "8": "ea2987074b4da2e4af20cd0773dac2b969ff17f161a66dd259dd72b87617da6c",
+    "9": "31eea0c1a1d5a16ebdadfce34fed85a65a983cec7b71767c7fcdba2858e17e7b",
+    "13": "f44e23c2e7651e609f5fe3b90510af95536dc51d1ae3c1fe1bf1c899b2ae7d2f",
+    "14": "13a9803e167d2387eca1c88616886963247912a1b3e0eb7ebedfe365164110c7",
+    "15": "2daf8bfd4b6746f25b6e70069410556883193beea8e2da7058879d3f0b6ab068",
+    "16": "c3d4cb9d698b1bbd6d746acc047a8ad0087e8c599d61b72759a5f52767a5bfa5",
+    "22": "f7a4f5a8a15ae12d58d590be74da0d83be90a04acc5485c83f38d50fbf8e76e8",
+    "23": "2d293881de6fbcf4ba0c5907e5ff4e2beea06f4e76d450f309fc2de152aae4fc",
+    "24": "da30255ed64702e59fd99a85c3e7d0fe249f54064c8fb774977958b5b9553bad",
+    "30": "48b19380e62537726b1215c036d0464dcd97b39dffa115dc8c378b2b38983747",
+    "33": "0612b8bd2156609a4e577309e00de30c36cd4009d138b93b0bbe0c465542967b",
+    "37": "49670ae3abdd7c49bec8535106f76e8bb7bca843fcceaef0ff4da6fe77cba4e2",
+    "42": "14358489d3645f5a66a772b83b05304f6bb6530973d3ecc6cc58ecd69b324e29",
+    "43": "ee1dd0eb210b61e746c7ab1f20c4ec310e504fd945f6a0e4a091fe241c3b5aaf",
+    "46": "4b69322752d9cc5d929f66b7fe4fed0632e24484107605463df4053f6b98a355",
+    "47": "bc55ae5efb1c349537d618f803483cd73b83dc0b5eb334304d69abeebfca7d3c",
+    "54": "d1b251e3275d5bcae20ae8a2fdfcf8fe0104a4d558ada35d224a96c0b2f9eb8f",
+    "56": "b7cbf6d628d77450d3a856d602b0db052ba40e9d8349c578817ef337b7939fdc",
+    "58": "7c3cbf410e60ea52f1ccc8eb248dd309c1513c71f2971ccd2a9f4ca9c6ac8182",
+    "60": "e003bd2be645ddbe151c387f2532c45c89ac2b72ce6eb5c2fcfe0016dba3043b",
+    "62": "704f80d387287108c726afd7b559545f1f6620c1675f4ecaba1f0766b27c4234",
+    "63": "b685388fc11a5117af1e596403c514f77812dbb3a9e2945d68c82e2014b1e1f8",
+    "65": "8890a57cea08d2b67b9b8ec38fc1f53cc01fca6d4e1fc1ed7c10817271f78262",
+    "67": "0b0b975118de9c78868a59507ecf1f0990210ed1aa0703ec276b1c1de75aaa23",
+    "68": "940c8fa0ba79b496ee2e45d601d0c7c7ef9e4c0b190a6cbf8737aa8d0dd91751",
+    "70": "92e69a9803c68c5a10b7dd0a066db44f57a8ec2a56286a3d19be0e990f9c74dd",
+    "78": "324243df8146d036b0fb24d18c61b6447bde0f98ccffdf88ae1a25e51c919bf6",
+    "81": "99d4cfbcd2df13cf9d93200b0ab657d345abb9325fdded38cddcbe9f8b4d894a",
+    "82": "630f8a80a4185cd201370fd78c2e15e2beaaa6e5edc93d8a8861e806485297e8",
+    "83": "37e6ab13a249b6b4161501f48d5289123ab8ccbfd1bfb9ee34135c9a14e60cab",
+    "86": "d3dac95af13e9392ef8ac8628eafc677ee7ed849f6f324a074470c93f267f194",
+    "91": "14024e5a2a3430749ba96812c2f703c9722982fd8833af70942a52070f4cc8f8",
+    "92": "3598dff275bbe90c9552057c7524d21b0fd17f5164dd3dd3bf0790f19572d933",
+    "93": "a79c615b28916626d7f0dd045084977f41c7c8315e7882111038df675bd330ac",
+    "95": "3fc9eaf3e90ee2666d077497f3a278e2da8fc6b75636d436f9a2037157f84c38",
+    "103": "afb5f83b0f068a22b5218272b6a95711c304e481a0fb221d720b3f87ed955aef"
+  }
+}

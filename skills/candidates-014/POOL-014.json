@@ -1,0 +1,721 @@
+{
+  "calls": 104,
+  "pool_size": 40,
+  "n_go": 25,
+  "go": true,
+  "stop_basis": "pool reached 40",
+  "idle_calls": 0,
+  "last_session_reason": "limit",
+  "format_errors": 0,
+  "invalid": 1,
+  "proposer_duplicates": 19,
+  "excluded_009b": [
+    {
+      "call_index": 0,
+      "candidate_id": "cand-000",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 1,
+      "candidate_id": "cand-001",
+      "of": "cand-001"
+    },
+    {
+      "call_index": 2,
+      "candidate_id": "cand-002",
+      "of": "cand-007"
+    },
+    {
+      "call_index": 3,
+      "candidate_id": "cand-003",
+      "of": "cand-007"
+    },
+    {
+      "call_index": 10,
+      "candidate_id": "cand-010",
+      "of": "cand-026"
+    },
+    {
+      "call_index": 11,
+      "candidate_id": "cand-011",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 12,
+      "candidate_id": "cand-012",
+      "of": "cand-025"
+    },
+    {
+      "call_index": 17,
+      "candidate_id": "cand-017",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 18,
+      "candidate_id": "cand-018",
+      "of": "cand-007"
+    },
+    {
+      "call_index": 19,
+      "candidate_id": "cand-019",
+      "of": "cand-003"
+    },
+    {
+      "call_index": 21,
+      "candidate_id": "cand-021",
+      "of": "cand-002"
+    },
+    {
+      "call_index": 26,
+      "candidate_id": "cand-026",
+      "of": "cand-023"
+    },
+    {
+      "call_index": 27,
+      "candidate_id": "cand-027",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 28,
+      "candidate_id": "cand-028",
+      "of": "cand-003"
+    },
+    {
+      "call_index": 31,
+      "candidate_id": "cand-031",
+      "of": "cand-060"
+    },
+    {
+      "call_index": 32,
+      "candidate_id": "cand-032",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 34,
+      "candidate_id": "cand-034",
+      "of": "cand-011"
+    },
+    {
+      "call_index": 35,
+      "candidate_id": "cand-035",
+      "of": "cand-019"
+    },
+    {
+      "call_index": 36,
+      "candidate_id": "cand-036",
+      "of": "cand-022"
+    },
+    {
+      "call_index": 38,
+      "candidate_id": "cand-038",
+      "of": "cand-014"
+    },
+    {
+      "call_index": 39,
+      "candidate_id": "cand-039",
+      "of": "cand-024"
+    },
+    {
+      "call_index": 41,
+      "candidate_id": "cand-041",
+      "of": "cand-046"
+    },
+    {
+      "call_index": 44,
+      "candidate_id": "cand-044",
+      "of": "cand-003"
+    },
+    {
+      "call_index": 48,
+      "candidate_id": "cand-048",
+      "of": "cand-007"
+    },
+    {
+      "call_index": 49,
+      "candidate_id": "cand-049",
+      "of": "cand-001"
+    },
+    {
+      "call_index": 50,
+      "candidate_id": "cand-050",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 51,
+      "candidate_id": "cand-051",
+      "of": "cand-003"
+    },
+    {
+      "call_index": 57,
+      "candidate_id": "cand-057",
+      "of": "cand-003"
+    },
+    {
+      "call_index": 59,
+      "candidate_id": "cand-059",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 64,
+      "candidate_id": "cand-064",
+      "of": "cand-006"
+    },
+    {
+      "call_index": 69,
+      "candidate_id": "cand-069",
+      "of": "cand-003"
+    },
+    {
+      "call_index": 71,
+      "candidate_id": "cand-071",
+      "of": "cand-013"
+    },
+    {
+      "call_index": 72,
+      "candidate_id": "cand-072",
+      "of": "cand-046"
+    },
+    {
+      "call_index": 73,
+      "candidate_id": "cand-073",
+      "of": "cand-003"
+    },
+    {
+      "call_index": 80,
+      "candidate_id": "cand-080",
+      "of": "cand-002"
+    },
+    {
+      "call_index": 84,
+      "candidate_id": "cand-084",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 85,
+      "candidate_id": "cand-085",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 87,
+      "candidate_id": "cand-087",
+      "of": "cand-060"
+    },
+    {
+      "call_index": 89,
+      "candidate_id": "cand-089",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 90,
+      "candidate_id": "cand-090",
+      "of": "cand-003"
+    },
+    {
+      "call_index": 94,
+      "candidate_id": "cand-094",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 97,
+      "candidate_id": "cand-097",
+      "of": "cand-052"
+    },
+    {
+      "call_index": 98,
+      "candidate_id": "cand-098",
+      "of": "cand-010"
+    },
+    {
+      "call_index": 100,
+      "candidate_id": "cand-100",
+      "of": "cand-002"
+    }
+  ],
+  "cost_usd": 4.742513,
+  "ledger_lines": {
+    "ok": 104,
+    "quota": 1
+  },
+  "response_models": {
+    "counts": {
+      "gpt-5.4-2026-03-05": 104
+    },
+    "same_as_009": true
+  },
+  "ticket": "014",
+  "run_options": {
+    "previous": "valid",
+    "dedupe": "word",
+    "dedupe_threshold": 0.55,
+    "stop_after_idle": 25,
+    "exclude_dir": "<root>/skills/candidates-009b"
+  },
+  "proposer_config": {
+    "model": "gpt-5.4",
+    "max_completion_tokens": 8000,
+    "input_usd_per_mtok": 2.5,
+    "output_usd_per_mtok": 15.0,
+    "temperature": null,
+    "reasoning_effort": "low",
+    "budget_usd": 5.0,
+    "cases_per_call": 6,
+    "min_per_stratum": 2,
+    "max_retries": 3,
+    "max_format_error_rate": 0.05,
+    "retry_wait_s": 2.0,
+    "chars_per_token_estimate": 3.0,
+    "base_url": "https://api.openai.com/v1",
+    "timeout_s": 180.0,
+    "prompt_sha256": "58ffd9f0b92c4d063adb75ddaaa8477a2c381b772ec70a0a7dbdd54f2336e2c6",
+    "sample_rule": "random.Random('proposer-sample:<call_index>'), stratified",
+    "endpoint": "chat/completions"
+  },
+  "duplicate_rule": {
+    "name": "W (word change set)",
+    "threshold": 0.55
+  },
+  "candidates": [
+    {
+      "name": "cand-004",
+      "group": "proposer",
+      "skill_id": "8adfa9cf7438",
+      "skill_path": "skills/candidates-014/cand-004/SKILL.md",
+      "call_index": 4,
+      "hypothesis": "Several bad rollbacks happened in situations with more than one recent deployment, which makes attribution ambiguous. Adding a pause before rollback in multi-deployment cases should reduce acting too quickly on weak causal evidence.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-005",
+      "group": "proposer",
+      "skill_id": "d14db6189c68",
+      "skill_path": "skills/candidates-014/cand-005/SKILL.md",
+      "call_index": 5,
+      "hypothesis": "Some bad rollbacks happened when the service itself was saturated, which can independently explain latency and error increases. Gating rollback on the absence of saturation should reduce reverting healthy code during capacity-driven incidents.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-006",
+      "group": "proposer",
+      "skill_id": "f63d45643bc0",
+      "skill_path": "skills/candidates-014/cand-006/SKILL.md",
+      "call_index": 6,
+      "hypothesis": "Several bad rollbacks likely came from treating any recent deployment as causal, even when the timing was weak. Requiring the deployment timing to line up with the regression start should reduce rollbacks of unrelated changes.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-007",
+      "group": "proposer",
+      "skill_id": "9762f1989715",
+      "skill_path": "skills/candidates-014/cand-007/SKILL.md",
+      "call_index": 7,
+      "hypothesis": "The failures show the agent treated a recent deployment as enough to act, without first completing the investigation of other likely explanations. Requiring resource and traffic inspection before rollback should reduce acting too early when load or saturation is the more immediate cause.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-008",
+      "group": "proposer",
+      "skill_id": "d101a4dff456",
+      "skill_path": "skills/candidates-014/cand-008/SKILL.md",
+      "call_index": 8,
+      "hypothesis": "The current skill can misattribute the incident to any degraded dependency without checking whether that dependency problem actually preceded the service regression. Requiring dependency timing alignment should reduce choosing the wrong disposition when a dependency issue is incidental rather than causal.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-009",
+      "group": "proposer",
+      "skill_id": "a0ee2667cb4f",
+      "skill_path": "skills/candidates-014/cand-009/SKILL.md",
+      "call_index": 9,
+      "hypothesis": "The failures show the agent acted on deployment presence before determining whether demand had shifted. Requiring a request-rate comparison before any disposition should reduce acting too early on incidents better explained by changing load.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-013",
+      "group": "proposer",
+      "skill_id": "7baf833f9839",
+      "skill_path": "skills/candidates-014/cand-013/SKILL.md",
+      "call_index": 13,
+      "hypothesis": "Some bad rollbacks came from treating any earlier deployment as causal even when another deployment occurred later, making attribution ambiguous. Restricting rollback to cases where the most recent deployment is the last change before the regression should reduce reverting the wrong thing.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-014",
+      "group": "proposer",
+      "skill_id": "565f6a448867",
+      "skill_path": "skills/candidates-014/cand-014/SKILL.md",
+      "call_index": 14,
+      "hypothesis": "The current skill treats the presence of a recent deployment as sufficient cause, which can lead to rolling back when load or service saturation is a better explanation. Making rollback contingent on the deployment being the best remaining explanation should reduce unnecessary reversions.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-015",
+      "group": "proposer",
+      "skill_id": "defa3db183d2",
+      "skill_path": "skills/candidates-014/cand-015/SKILL.md",
+      "call_index": 15,
+      "hypothesis": "Several bad rollbacks happened when the service was already heavily loaded, so treating deployment presence as sufficient likely masked a capacity problem. Forcing a resource check before rollback should make the agent less likely to revert code when saturation is the more plausible cause.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-016",
+      "group": "proposer",
+      "skill_id": "4b1bf17d8b84",
+      "skill_path": "skills/candidates-014/cand-016/SKILL.md",
+      "call_index": 16,
+      "hypothesis": "Some incorrect rollbacks likely happened because the most recent deployment could not have caused a regression that was already underway. Requiring the regression to begin after the deployment should reduce reverting unrelated changes.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-022",
+      "group": "proposer",
+      "skill_id": "431504e5ddfa",
+      "skill_path": "skills/candidates-014/cand-022/SKILL.md",
+      "call_index": 22,
+      "hypothesis": "The agent is rolling back on deployment presence without first excluding increased demand as the immediate cause. Requiring request rate to be no higher than baseline before rollback should force that missing observation and reduce acting too early.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-023",
+      "group": "proposer",
+      "skill_id": "301d4617fe2c",
+      "skill_path": "skills/candidates-014/cand-023/SKILL.md",
+      "call_index": 23,
+      "hypothesis": "The agent is taking a terminating action after an initial snapshot without first verifying that the incident is still actively present. A second confirmation step should reduce acting too quickly on incomplete or stale context.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-024",
+      "group": "proposer",
+      "skill_id": "ca6426732f0b",
+      "skill_path": "skills/candidates-014/cand-024/SKILL.md",
+      "call_index": 24,
+      "hypothesis": "Some bad rollbacks likely came from ambiguous attribution when several recent changes were present. Requiring a single recent deployment before rollback should reduce reverting the wrong change while preserving straightforward rollback cases.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-030",
+      "group": "proposer",
+      "skill_id": "2fb78a13ba85",
+      "skill_path": "skills/candidates-014/cand-030/SKILL.md",
+      "call_index": 30,
+      "hypothesis": "The agent is anchoring on recent deployments before fully internalizing strong saturation signals that are already available in the first metrics check. Making saturation part of the initial confirmation should slow premature rollback decisions and surface capacity-related incidents earlier.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-033",
+      "group": "proposer",
+      "skill_id": "255a9e00efa3",
+      "skill_path": "skills/candidates-014/cand-033/SKILL.md",
+      "call_index": 33,
+      "hypothesis": "The current skill treats any earlier deployment as sufficient cause, which can misattribute incidents that arise well after a release. Tightening rollback to cases where the degradation starts with the latest deployment should reduce reverting healthy code for unrelated incidents.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-037",
+      "group": "proposer",
+      "skill_id": "678197d3b5e7",
+      "skill_path": "skills/candidates-014/cand-037/SKILL.md",
+      "call_index": 37,
+      "hypothesis": "Several bad rollbacks happened because the agent did not internalize that the service was already degrading before the newest deployment. Making the regression start time an explicit part of the first investigation step should improve temporal reasoning and reduce rollbacks of changes that could not have caused the incident.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-042",
+      "group": "proposer",
+      "skill_id": "39569cabb946",
+      "skill_path": "skills/candidates-014/cand-042/SKILL.md",
+      "call_index": 42,
+      "hypothesis": "The failures show the agent often ends the incident as soon as it sees a recent deployment and healthy dependencies. Forcing an explicit request-rate comparison at that decision point should reduce early rollback decisions made without checking whether demand changed.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-043",
+      "group": "proposer",
+      "skill_id": "e97a1dcc5468",
+      "skill_path": "skills/candidates-014/cand-043/SKILL.md",
+      "call_index": 43,
+      "hypothesis": "Several bad actions rolled back a deployment that could not have caused the incident because the degradation was already underway first. Adding an explicit guard against reversing a later deployment should reduce choosing an unrelated intervention.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-046",
+      "group": "proposer",
+      "skill_id": "561aa5609530",
+      "skill_path": "skills/candidates-014/cand-046/SKILL.md",
+      "call_index": 46,
+      "hypothesis": "The agent is terminating on rollback before accounting for strong saturation signals already available from service metrics. Making resource inspection explicit at the rollback decision point should delay action long enough to surface capacity-driven incidents and reduce early reversions.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-047",
+      "group": "proposer",
+      "skill_id": "bf0dc927381a",
+      "skill_path": "skills/candidates-014/cand-047/SKILL.md",
+      "call_index": 47,
+      "hypothesis": "The agent is treating the mere presence of a recent deployment as enough to act. Making the timing comparison explicit should slow that reflex and force causal validation before a terminating action is chosen.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-054",
+      "group": "proposer",
+      "skill_id": "00b721c9c749",
+      "skill_path": "skills/candidates-014/cand-054/SKILL.md",
+      "call_index": 54,
+      "hypothesis": "Several incorrect rollbacks occurred in incidents that looked more like demand-driven saturation than bad code. Adding an explicit scaling path when load and resource pressure rise together should redirect those cases away from unnecessary rollback.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-056",
+      "group": "proposer",
+      "skill_id": "0803d044ab10",
+      "skill_path": "skills/candidates-014/cand-056/SKILL.md",
+      "call_index": 56,
+      "hypothesis": "Several premature rollbacks happened in visibly saturated incidents. Making elevated CPU trigger an immediate traffic check should slow acting on deployment presence and surface load-driven cases before a terminating action.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-058",
+      "group": "proposer",
+      "skill_id": "df03faf1e3e8",
+      "skill_path": "skills/candidates-014/cand-058/SKILL.md",
+      "call_index": 58,
+      "hypothesis": "Several incorrect rollbacks showed strong service saturation, suggesting an immediate capacity problem rather than a bad release. Adding a scaling path for high CPU without a matching traffic jump should redirect those incidents away from unnecessary rollback.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-060",
+      "group": "proposer",
+      "skill_id": "4da768e8350d",
+      "skill_path": "skills/candidates-014/cand-060/SKILL.md",
+      "call_index": 60,
+      "hypothesis": "Some failed rollbacks targeted a deployment that occurred after the service had already begun degrading, so the rollback could not address the cause. Adding an explicit temporal guard should prevent reverting unrelated changes and steer those cases to a safer no-change disposition.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-062",
+      "group": "proposer",
+      "skill_id": "5a71c8cfb330",
+      "skill_path": "skills/candidates-014/cand-062/SKILL.md",
+      "call_index": 62,
+      "hypothesis": "The current rollback rule treats a recent deployment as sufficient cause, which led to reverting changes that were not actually responsible for the incident. Replacing that intervention with a no-change disposition should reduce harmful reversions when deployment evidence is only circumstantial.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-063",
+      "group": "proposer",
+      "skill_id": "0cc95ec8e7a1",
+      "skill_path": "skills/candidates-014/cand-063/SKILL.md",
+      "call_index": 63,
+      "hypothesis": "Several bad rollbacks looked more like capacity or latency-pressure incidents than release-induced breakage. Restricting rollback to cases where the regression is chiefly error-driven should reduce reverting healthy code during latency-dominant degradations.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-065",
+      "group": "proposer",
+      "skill_id": "a16edbce26ee",
+      "skill_path": "skills/candidates-014/cand-065/SKILL.md",
+      "call_index": 65,
+      "hypothesis": "The agent is treating deployment presence as actionable without explicitly reasoning about whether the change could have preceded the degradation. Adding a dedicated timing-comparison step should make it less likely to act before validating basic causality.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-067",
+      "group": "proposer",
+      "skill_id": "906e5c27b8af",
+      "skill_path": "skills/candidates-014/cand-067/SKILL.md",
+      "call_index": 67,
+      "hypothesis": "Several bad rollbacks targeted a deployment that happened after the service had already started degrading, so the rollback could not address the cause. Adding a causal timing guard to the rollback step should prevent reverting unrelated changes.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-068",
+      "group": "proposer",
+      "skill_id": "51397cbebc46",
+      "skill_path": "skills/candidates-014/cand-068/SKILL.md",
+      "call_index": 68,
+      "hypothesis": "The current skill treats a recent deployment plus healthy dependencies as sufficient cause, even in incidents that already show strong internal saturation. Making CPU review explicit at the rollback decision point should reduce unnecessary reversions when service pressure is a better explanation.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-070",
+      "group": "proposer",
+      "skill_id": "e45579c9b915",
+      "skill_path": "skills/candidates-014/cand-070/SKILL.md",
+      "call_index": 70,
+      "hypothesis": "Several failed rollbacks targeted a deployment that happened after the service was already degrading, so the rollback could not address the cause. Adding an explicit causal ordering check should reduce reversions of unrelated changes.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-078",
+      "group": "proposer",
+      "skill_id": "91af3eda5447",
+      "skill_path": "skills/candidates-014/cand-078/SKILL.md",
+      "call_index": 78,
+      "hypothesis": "Several failed rollbacks happened when a deployment coincided with strong saturation, making release attribution ambiguous. Adding a conservative observe-only guard for that overlap should reduce harmful rollbacks in cases where the deployment is present but not clearly causal.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-081",
+      "group": "proposer",
+      "skill_id": "bf765f571c7b",
+      "skill_path": "skills/candidates-014/cand-081/SKILL.md",
+      "call_index": 81,
+      "hypothesis": "Several bad dispositions happened in incidents that already showed strong saturation, where capacity pressure was a better fit than a bad release. Adding an early scaling path for the specific pattern of latency plus high CPU should reduce unnecessary rollbacks in those cases.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-082",
+      "group": "proposer",
+      "skill_id": "aed13cdd25b6",
+      "skill_path": "skills/candidates-014/cand-082/SKILL.md",
+      "call_index": 82,
+      "hypothesis": "Some bad rollbacks may occur when demand has fallen rather than risen, which makes a recent deployment less likely to be the immediate cause of the alert. Adding a below-baseline traffic escape hatch should steer those cases away from unnecessary rollback.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-083",
+      "group": "proposer",
+      "skill_id": "d096d73a7897",
+      "skill_path": "skills/candidates-014/cand-083/SKILL.md",
+      "call_index": 83,
+      "hypothesis": "Several incorrect rollbacks targeted the newest deployment even though the service had already begun degrading earlier, so the rollback could not address the cause. Making causal ordering explicit in the deployment check should reduce reverting unrelated changes.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-086",
+      "group": "proposer",
+      "skill_id": "9e4d6a8e5b56",
+      "skill_path": "skills/candidates-014/cand-086/SKILL.md",
+      "call_index": 86,
+      "hypothesis": "The agent is often taking a terminating action before it has established whether demand changed at all. Making the request-rate comparison an explicit early step should reduce early rollback decisions made without basic load context.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-091",
+      "group": "proposer",
+      "skill_id": "a305611d4c54",
+      "skill_path": "skills/candidates-014/cand-091/SKILL.md",
+      "call_index": 91,
+      "hypothesis": "Several bad rollbacks targeted a deployment that occurred after the service was already degrading, so the action could not address the cause. Making causal ordering explicit in the deployment review should reduce choosing rollback for an unrelated change.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-092",
+      "group": "proposer",
+      "skill_id": "cd07867ad86a",
+      "skill_path": "skills/candidates-014/cand-092/SKILL.md",
+      "call_index": 92,
+      "hypothesis": "Some bad rollbacks happened when deployments straddled the regression start, which makes the newest rollback target ambiguous and can revert a change that did not cause the incident. Adding a conservative observe-only rule for that split should avoid those misattributed reversions.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-093",
+      "group": "proposer",
+      "skill_id": "c7afd230aeda",
+      "skill_path": "skills/candidates-014/cand-093/SKILL.md",
+      "call_index": 93,
+      "hypothesis": "The agent is terminating too quickly once it sees a recent deployment and healthy dependencies. Forcing one more live service-metrics check at the rollback decision point should reduce acting on an initial snapshot without fully confirming the current state.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-095",
+      "group": "proposer",
+      "skill_id": "519cf13a2ff7",
+      "skill_path": "skills/candidates-014/cand-095/SKILL.md",
+      "call_index": 95,
+      "hypothesis": "Several bad actions rolled back the newest deployment even though the service had already begun degrading earlier. Tightening the rollback rule so the candidate change must be the last change before the regression should reduce reversions of unrelated deployments.",
+      "control_duplicates": []
+    },
+    {
+      "name": "cand-103",
+      "group": "proposer",
+      "skill_id": "c2f64028681a",
+      "skill_path": "skills/candidates-014/cand-103/SKILL.md",
+      "call_index": 103,
+      "hypothesis": "Several bad rollbacks targeted a deployment that happened after the degradation had already begun. Making the agent explicitly verify causal ordering before treating a deployment as the likely cause should reduce reversions of unrelated changes.",
+      "control_duplicates": []
+    }
+  ],
+  "files": {
+    "skills/candidates-014/cand-004/SKILL.md": "8adfa9cf743816fefb1c19c009d6933f31cdc9f08ef99aaa93d73a4b3ccfa4c9",
+    "skills/candidates-014/cand-004/evidence.json": "b3f0d3c9388fe9195cc6d1d52c3abce3213de8f88ca1b8d9f2988a27edaef615",
+    "skills/candidates-014/cand-005/SKILL.md": "d14db6189c6829c68abba7e1884cbdffe89994e2290bc10d1efd471d6390e01d",
+    "skills/candidates-014/cand-005/evidence.json": "9588952850139f656d5046531c87b5c28de759981cf2d48f6b4ecacd77d57bf7",
+    "skills/candidates-014/cand-006/SKILL.md": "f63d45643bc0eeff84b513555107d849647b2e29addaf65b8cec675eb92f1fa3",
+    "skills/candidates-014/cand-006/evidence.json": "04e700a19a60d109a20f87359b09dd8973eddbe412b69c81589472c58469192f",
+    "skills/candidates-014/cand-007/SKILL.md": "9762f1989715dfa1221e221f768dc8efe4b7b390f51a94fd20a491fceb72be5e",
+    "skills/candidates-014/cand-007/evidence.json": "63fce5f71891d2e12b574bedc8786f3e96f35aeba30a206b48e439d3cdda0d6e",
+    "skills/candidates-014/cand-008/SKILL.md": "d101a4dff4568bb2f90fd8ebb276ac8f178e4ba5b0e9b5d058a45fec54ff2f84",
+    "skills/candidates-014/cand-008/evidence.json": "097701691c84f5adecbe63fd763ed4e30d8e0aff5c44bb7f72741d389c41b10a",
+    "skills/candidates-014/cand-009/SKILL.md": "a0ee2667cb4fa1a7134ae93e2054bcf25de24a695b50760b677d9962f3dbd368",
+    "skills/candidates-014/cand-009/evidence.json": "6bb5380e0634dbb976616c25413bc66b7cc9419903619d43c3481fcecefc3596",
+    "skills/candidates-014/cand-013/SKILL.md": "7baf833f983990d331029ffea1a171c0d2a086ef96cfd4d3d37e65e9d139a0ba",
+    "skills/candidates-014/cand-013/evidence.json": "7fd0df4b7fde70577ec2a197463b4ed61498c1d3f5d20122242d0c5b4e08b5c9",
+    "skills/candidates-014/cand-014/SKILL.md": "565f6a448867664fad3f9597dca2015448d8d9aefa483e65453f3e7547ac841b",
+    "skills/candidates-014/cand-014/evidence.json": "d51b7031d047544718925840e8c267240d08f37c109a9c6d2763d44247aae9b6",
+    "skills/candidates-014/cand-015/SKILL.md": "defa3db183d27063b3f3b48a9fd97f0833bef911fb3cc587b83c8e5396886a95",
+    "skills/candidates-014/cand-015/evidence.json": "2bc3de0353f140f946d5e4a32c34ce111f58708af2abfaeb557e64f405475bf1",
+    "skills/candidates-014/cand-016/SKILL.md": "4b1bf17d8b84f1ee6dc19181f8fb5bc9a662f840371ab46b268531eef898d255",
+    "skills/candidates-014/cand-016/evidence.json": "12034543462ecc054986e2eb38dcd1483a9f775a74b320800e2dff5e96e1574a",
+    "skills/candidates-014/cand-022/SKILL.md": "431504e5ddfa50302e92cd0069d6fb0db4f281e8a587deaa0d4687d9f289fb1a",
+    "skills/candidates-014/cand-022/evidence.json": "d2f1d407dab4d73dfd3423490f1958f9734bc101b59fccd6b74189b1341544fe",
+    "skills/candidates-014/cand-023/SKILL.md": "301d4617fe2c2de7c68daa2a4d508d66a2e8938ac54fbdc639e42e1b5bed32ec",
+    "skills/candidates-014/cand-023/evidence.json": "3c0b61516607c7437c00e6e3042887f829c3f775f208d10c1458fe62d777c34c",
+    "skills/candidates-014/cand-024/SKILL.md": "ca6426732f0b1286144af4f744e90d6c6b3222e48096d10e0fb5ef9feb8906f0",
+    "skills/candidates-014/cand-024/evidence.json": "a425f60ce6d75bd4abb0bf8ce789c28d5840956f3b10576410933ea020e72104",
+    "skills/candidates-014/cand-030/SKILL.md": "2fb78a13ba8590c895ae2192881ec0942028a16c9a7c4ee58d26178a23e7aa4d",
+    "skills/candidates-014/cand-030/evidence.json": "c7fe8d8893dd498c5ec069b5826b58558f2d79701c849a7cfa3a87439900d387",
+    "skills/candidates-014/cand-033/SKILL.md": "255a9e00efa30bf2bf82180141b0a1f9dc8535587a30a9108f4b530e8d1f7947",
+    "skills/candidates-014/cand-033/evidence.json": "f37e682b4980054c8f823ed2e4bf07725a47ad7e2e10e6a326c3062ab8050185",
+    "skills/candidates-014/cand-037/SKILL.md": "678197d3b5e7191c3cb4d043bcb0f63a85a9cb456848645f66c6efae7a10d932",
+    "skills/candidates-014/cand-037/evidence.json": "cf904078a30516f51713a3f5baba9ba9dc7d84473af9d604f4ba0188a14c7cbe",
+    "skills/candidates-014/cand-042/SKILL.md": "39569cabb946599701f75f2d186643013ef5dc102394ae50c116f8cb3b7f5a18",
+    "skills/candidates-014/cand-042/evidence.json": "f5fd429288c2ca14123898ed32a10565daff37ad6254e484775ef31764b7297f",
+    "skills/candidates-014/cand-043/SKILL.md": "e97a1dcc54687695335bc2f6b6dbc1a1d7792ae9faac1d32bca2907386d6fa9d",
+    "skills/candidates-014/cand-043/evidence.json": "a7916603f7d11c8d99ae9dc9b7393bce580e66d7920d1ed183f9db0a6f8ff540",
+    "skills/candidates-014/cand-046/SKILL.md": "561aa560953089c12f4def3ac2a4cb47b0c2962b3479501a1a42e67348bc4ae5",
+    "skills/candidates-014/cand-046/evidence.json": "b5273dcda763fc12e94fe13025dd0b270b0322fa8dc4968a668682272b6f6ef5",
+    "skills/candidates-014/cand-047/SKILL.md": "bf0dc927381a0fa22b6392ec9e91a8309fe3f30585e0af43debc67064fbeb645",
+    "skills/candidates-014/cand-047/evidence.json": "29e669d1fc18995d3ae9540d175fecadcd11a82632137e215419b0b893c44110",
+    "skills/candidates-014/cand-054/SKILL.md": "00b721c9c749f481a4eaa21cec61a7a4fd550b5ac553d9240bbf1e1e4fa520d8",
+    "skills/candidates-014/cand-054/evidence.json": "672431c889e2260040847fda36a3bd30723f4ee44f837e8d1a4570f7f4e5461d",
+    "skills/candidates-014/cand-056/SKILL.md": "0803d044ab10c13c539a784b6fbd324d1541cd4fd0ad835855969bbbfde690e7",
+    "skills/candidates-014/cand-056/evidence.json": "76ef26fb3cf3767c08b9a8b158e0509375dfa3692dd50f0b8060ff7630952378",
+    "skills/candidates-014/cand-058/SKILL.md": "df03faf1e3e805ad05f9010f7fadcdd141ec39ba14d37d8e1b1fc322a51dc32c",
+    "skills/candidates-014/cand-058/evidence.json": "d8acd587f5f3a37c8d609cd3058ffcf76f52e40b7be1808bbf8abecc22ee3016",
+    "skills/candidates-014/cand-060/SKILL.md": "4da768e8350d23a216da6645fa9544f10077bbf0d78d0b3646b57ea0daff57e6",
+    "skills/candidates-014/cand-060/evidence.json": "a11e6105b2de6642782b92ca6fd32e0491884c993a38a653055d43e4f20330fc",
+    "skills/candidates-014/cand-062/SKILL.md": "5a71c8cfb330396f88c4da4bc7d62a341500f2463ec23e636993f0b11f87d403",
+    "skills/candidates-014/cand-062/evidence.json": "f8beb6d4dc65ae74a7d7dc7d71a00f4fec41b0dd26c7468a0645db15a8ffa3c9",
+    "skills/candidates-014/cand-063/SKILL.md": "0cc95ec8e7a1b60c3a796d983e38b9788acd77ea295107d7209be67b3a34316f",
+    "skills/candidates-014/cand-063/evidence.json": "a6878393b2fe4207bbc08688b0ceacdaad98c4dc2c76a16b44a06a8cb1fdf540",
+    "skills/candidates-014/cand-065/SKILL.md": "a16edbce26ee739f9e33383894a475137294148f5bd6abff265ebd28754f3a5c",
+    "skills/candidates-014/cand-065/evidence.json": "c4a26271672c1e44300e51c2f421aa16da39567c4da5e859b982b50db3e6d5f5",
+    "skills/candidates-014/cand-067/SKILL.md": "906e5c27b8afb1b870d8b51061aad9689932218cbe4c603281522757b2e587e8",
+    "skills/candidates-014/cand-067/evidence.json": "6730124b9e6daf202d1b23c46ce5df70c002804fd9d7438f15b7bf3568ae9e1d",
+    "skills/candidates-014/cand-068/SKILL.md": "51397cbebc46d631b2269a152ffe223701ffcb971eb104137651093f3b0bb37c",
+    "skills/candidates-014/cand-068/evidence.json": "e9feca4808bcc913b16e7e4b740ed6f155cb5b248f856b5dc14258330947316a",
+    "skills/candidates-014/cand-070/SKILL.md": "e45579c9b915b9276e16562a9f8445c78ce1bc8afc056f390f2a586e22799692",
+    "skills/candidates-014/cand-070/evidence.json": "554ba0460c691085b7557ea347dab40a37582ffd815b115d17d55381651129f1",
+    "skills/candidates-014/cand-078/SKILL.md": "91af3eda54470e1cc3a13bebbaeff791a599a4e0b8063c65ea64fbcc06f0e928",
+    "skills/candidates-014/cand-078/evidence.json": "801f81baad54faa8c56524c9e24408102f375df153cbfd49013bc78e273d6774",
+    "skills/candidates-014/cand-081/SKILL.md": "bf765f571c7b2e4c2aec034322534880c9d75c16ef3d629c30629d0c7e6c279b",
+    "skills/candidates-014/cand-081/evidence.json": "b63730b156fa6845698a2356b8e6e93699b1dd40e9ebb2ef30e6eae3ecd09d38",
+    "skills/candidates-014/cand-082/SKILL.md": "aed13cdd25b6715aea799fd8de3daed254c30126c044f1867f0c101996ffad34",
+    "skills/candidates-014/cand-082/evidence.json": "947eec8f1493ee980dc7c778c003c4b70817e04d922f003213d2b512b1022c30",
+    "skills/candidates-014/cand-083/SKILL.md": "d096d73a78975f328177b296f2f4326e7f6fc08ed5c90604da0e6fd124bf2c40",
+    "skills/candidates-014/cand-083/evidence.json": "e81a34f6b6844ac160658b3230951baec0330f80d352183e70aab57a84aeba38",
+    "skills/candidates-014/cand-086/SKILL.md": "9e4d6a8e5b562a9e1aaf4088da3a8263fdd42842a395a430955fff00d1ab3421",
+    "skills/candidates-014/cand-086/evidence.json": "a469b5b2778d643dc3378736fdf8d942064c6a0d6cee0022475e354e1fd8aaf8",
+    "skills/candidates-014/cand-091/SKILL.md": "a305611d4c544dbb3263516527ac8b92cd436c0b57aa79d3be0154bb96d965a3",
+    "skills/candidates-014/cand-091/evidence.json": "1ca20d030109d66d594b084125bdc93688fc007405cad8b58c960d5cfece1ba8",
+    "skills/candidates-014/cand-092/SKILL.md": "cd07867ad86a55f401860d1c4535a020eef36f4d7989cab06778c0587044ca9b",
+    "skills/candidates-014/cand-092/evidence.json": "eb5202e2ff63ef4feb8d96dd5984b5b666e0257ee777cbff293af40b1744635f",
+    "skills/candidates-014/cand-093/SKILL.md": "c7afd230aeda52b399068851b9c7a7b0295b7bd36cd633742f89a428cb2bbe5f",
+    "skills/candidates-014/cand-093/evidence.json": "ddd9e8da2a94ad4af1921eca14688699271667d0c653a1b504b6640eab9f8ba9",
+    "skills/candidates-014/cand-095/SKILL.md": "519cf13a2ff70c53689e2851f40fe3dd4c2526c32e78974ca964474f82b25c85",
+    "skills/candidates-014/cand-095/evidence.json": "665a0813144d3d9956dfec6daff54bcf113961423231e46f5c4c8bf7d5bbf53f",
+    "skills/candidates-014/cand-103/SKILL.md": "c2f64028681a921003f6b4d45b85d7a78d3ed47dd6deb049447134cdd08f445e",
+    "skills/candidates-014/cand-103/evidence.json": "27122e7d6619819153aef02073ae0a4071def29be056c0a72e08b73606420823"
+  }
+}

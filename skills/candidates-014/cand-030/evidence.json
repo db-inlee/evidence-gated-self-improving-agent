@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-030",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-ab9e0efa7e78",
+    "case-b52faebec95b",
+    "case-2dde3ada1a19",
+    "case-c865a2f13729",
+    "case-62bc5b30981d",
+    "case-c03e5d1c4a7a"
+  ],
+  "hypothesis": "The agent is anchoring on recent deployments before fully internalizing strong saturation signals that are already available in the first metrics check. Making saturation part of the initial confirmation should slow premature rollback decisions and surface capacity-related incidents earlier.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

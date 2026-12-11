@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-024",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-8e2bcfc02ae2",
+    "case-2ccc5118eb75",
+    "case-757a04b24d4c",
+    "case-0013a1bdebe6",
+    "case-b52faebec95b",
+    "case-774fd83dc0e4"
+  ],
+  "hypothesis": "Some bad rollbacks likely came from ambiguous attribution when several recent changes were present. Requiring a single recent deployment before rollback should reduce reverting the wrong change while preserving straightforward rollback cases.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "up"
+  }
+}

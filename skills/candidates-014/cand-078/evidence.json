@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-078",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-7e247a084e9e",
+    "case-a56286e267e3",
+    "case-6ee83003afb9",
+    "case-c96f566e928f",
+    "case-ea8b19e3ce78",
+    "case-4ab1f06bb5c1"
+  ],
+  "hypothesis": "Several failed rollbacks happened when a deployment coincided with strong saturation, making release attribution ambiguous. Adding a conservative observe-only guard for that overlap should reduce harmful rollbacks in cases where the deployment is present but not clearly causal.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "up"
+  }
+}

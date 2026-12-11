@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-004",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-757a04b24d4c",
+    "case-2ccc5118eb75",
+    "case-7e247a084e9e",
+    "case-14a20d5d1bed",
+    "case-0013a1bdebe6",
+    "case-ea8b19e3ce78"
+  ],
+  "hypothesis": "Several bad rollbacks happened in situations with more than one recent deployment, which makes attribution ambiguous. Adding a pause before rollback in multi-deployment cases should reduce acting too quickly on weak causal evidence.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

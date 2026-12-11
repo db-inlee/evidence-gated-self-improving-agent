@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-070",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-757a04b24d4c",
+    "case-011764d6dd61",
+    "case-8e2bcfc02ae2",
+    "case-c03e5d1c4a7a",
+    "case-2dde3ada1a19",
+    "case-d99759ceca44"
+  ],
+  "hypothesis": "Several failed rollbacks targeted a deployment that happened after the service was already degrading, so the rollback could not address the cause. Adding an explicit causal ordering check should reduce reversions of unrelated changes.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "up"
+  }
+}

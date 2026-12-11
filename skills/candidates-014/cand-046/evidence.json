@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-046",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-d23e4237f656",
+    "case-a56286e267e3",
+    "case-6ee83003afb9",
+    "case-f9804e882f6a",
+    "case-4ab1f06bb5c1",
+    "case-20f1edb130c8"
+  ],
+  "hypothesis": "The agent is terminating on rollback before accounting for strong saturation signals already available from service metrics. Making resource inspection explicit at the rollback decision point should delay action long enough to surface capacity-driven incidents and reduce early reversions.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

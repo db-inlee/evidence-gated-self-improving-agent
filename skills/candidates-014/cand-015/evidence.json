@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-015",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-f9804e882f6a",
+    "case-20f1edb130c8",
+    "case-4ab1f06bb5c1",
+    "case-850e0b013255",
+    "case-824471f726a9",
+    "case-62bc5b30981d"
+  ],
+  "hypothesis": "Several bad rollbacks happened when the service was already heavily loaded, so treating deployment presence as sufficient likely masked a capacity problem. Forcing a resource check before rollback should make the agent less likely to revert code when saturation is the more plausible cause.",
+  "expected_effect": {
+    "cd": "none",
+    "es": "up"
+  }
+}

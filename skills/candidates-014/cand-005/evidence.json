@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-005",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-62bc5b30981d",
+    "case-b52faebec95b",
+    "case-20f1edb130c8",
+    "case-c017c8bb3d1c",
+    "case-2dde3ada1a19",
+    "case-eacaf3e3e081"
+  ],
+  "hypothesis": "Some bad rollbacks happened when the service itself was saturated, which can independently explain latency and error increases. Gating rollback on the absence of saturation should reduce reverting healthy code during capacity-driven incidents.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

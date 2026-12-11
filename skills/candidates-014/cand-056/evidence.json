@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-056",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-eacaf3e3e081",
+    "case-2dde3ada1a19",
+    "case-20f1edb130c8",
+    "case-62bc5b30981d",
+    "case-ab9e0efa7e78",
+    "case-3a3f1cd62adf"
+  ],
+  "hypothesis": "Several premature rollbacks happened in visibly saturated incidents. Making elevated CPU trigger an immediate traffic check should slow acting on deployment presence and surface load-driven cases before a terminating action.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "up"
+  }
+}

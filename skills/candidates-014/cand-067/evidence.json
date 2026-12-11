@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-067",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-b53d4a47dfac",
+    "case-7e247a084e9e",
+    "case-4ab1f06bb5c1",
+    "case-7b141de306da",
+    "case-14a20d5d1bed",
+    "case-c03e5d1c4a7a"
+  ],
+  "hypothesis": "Several bad rollbacks targeted a deployment that happened after the service had already started degrading, so the rollback could not address the cause. Adding a causal timing guard to the rollback step should prevent reverting unrelated changes.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "up"
+  }
+}

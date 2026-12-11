@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-068",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-c83afdddfac8",
+    "case-eacaf3e3e081",
+    "case-4ab1f06bb5c1",
+    "case-c865a2f13729",
+    "case-6cfa32634c18",
+    "case-7e247a084e9e"
+  ],
+  "hypothesis": "The current skill treats a recent deployment plus healthy dependencies as sufficient cause, even in incidents that already show strong internal saturation. Making CPU review explicit at the rollback decision point should reduce unnecessary reversions when service pressure is a better explanation.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

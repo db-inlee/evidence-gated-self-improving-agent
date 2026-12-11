@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-016",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-4ab1f06bb5c1",
+    "case-0013a1bdebe6",
+    "case-757a04b24d4c",
+    "case-f6b07c34f262",
+    "case-c865a2f13729",
+    "case-7b141de306da"
+  ],
+  "hypothesis": "Some incorrect rollbacks likely happened because the most recent deployment could not have caused a regression that was already underway. Requiring the regression to begin after the deployment should reduce reverting unrelated changes.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

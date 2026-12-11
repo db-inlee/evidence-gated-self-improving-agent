@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-058",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-eacaf3e3e081",
+    "case-6cfa32634c18",
+    "case-c03e5d1c4a7a",
+    "case-c017c8bb3d1c",
+    "case-824471f726a9",
+    "case-ab29bf08ed3a"
+  ],
+  "hypothesis": "Several incorrect rollbacks showed strong service saturation, suggesting an immediate capacity problem rather than a bad release. Adding a scaling path for high CPU without a matching traffic jump should redirect those incidents away from unnecessary rollback.",
+  "expected_effect": {
+    "cd": "none",
+    "es": "up"
+  }
+}

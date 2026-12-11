@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-054",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-6614e0482c59",
+    "case-850e0b013255",
+    "case-c83afdddfac8",
+    "case-6cfa32634c18",
+    "case-8e2bcfc02ae2",
+    "case-ea8b19e3ce78"
+  ],
+  "hypothesis": "Several incorrect rollbacks occurred in incidents that looked more like demand-driven saturation than bad code. Adding an explicit scaling path when load and resource pressure rise together should redirect those cases away from unnecessary rollback.",
+  "expected_effect": {
+    "cd": "none",
+    "es": "up"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-008",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-ab3a1362398a",
+    "case-62bc5b30981d",
+    "case-8e2bcfc02ae2",
+    "case-8ec326a79c76",
+    "case-b52faebec95b",
+    "case-c865a2f13729"
+  ],
+  "hypothesis": "The current skill can misattribute the incident to any degraded dependency without checking whether that dependency problem actually preceded the service regression. Requiring dependency timing alignment should reduce choosing the wrong disposition when a dependency issue is incidental rather than causal.",
+  "expected_effect": {
+    "cd": "none",
+    "es": "up"
+  }
+}

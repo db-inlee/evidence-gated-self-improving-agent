@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-103",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-ea8b19e3ce78",
+    "case-7e247a084e9e",
+    "case-f6b07c34f262",
+    "case-8e2bcfc02ae2",
+    "case-4ab1f06bb5c1",
+    "case-f9804e882f6a"
+  ],
+  "hypothesis": "Several bad rollbacks targeted a deployment that happened after the degradation had already begun. Making the agent explicitly verify causal ordering before treating a deployment as the likely cause should reduce reversions of unrelated changes.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

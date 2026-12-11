@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-091",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-2dde3ada1a19",
+    "case-c03e5d1c4a7a",
+    "case-8ec326a79c76",
+    "case-d23e4237f656",
+    "case-4ab1f06bb5c1",
+    "case-6614e0482c59"
+  ],
+  "hypothesis": "Several bad rollbacks targeted a deployment that occurred after the service was already degrading, so the action could not address the cause. Making causal ordering explicit in the deployment review should reduce choosing rollback for an unrelated change.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "up"
+  }
+}

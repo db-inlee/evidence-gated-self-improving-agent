@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-013",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-62bc5b30981d",
+    "case-d99759ceca44",
+    "case-c017c8bb3d1c",
+    "case-2ccc5118eb75",
+    "case-eacaf3e3e081",
+    "case-6614e0482c59"
+  ],
+  "hypothesis": "Some bad rollbacks came from treating any earlier deployment as causal even when another deployment occurred later, making attribution ambiguous. Restricting rollback to cases where the most recent deployment is the last change before the regression should reduce reverting the wrong thing.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

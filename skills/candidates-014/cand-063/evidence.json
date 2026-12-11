@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-063",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-d99759ceca44",
+    "case-eacaf3e3e081",
+    "case-2ccc5118eb75",
+    "case-6614e0482c59",
+    "case-8e2bcfc02ae2",
+    "case-a472d5a43ee1"
+  ],
+  "hypothesis": "Several bad rollbacks looked more like capacity or latency-pressure incidents than release-induced breakage. Restricting rollback to cases where the regression is chiefly error-driven should reduce reverting healthy code during latency-dominant degradations.",
+  "expected_effect": {
+    "cd": "none",
+    "es": "up"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-006",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-b53d4a47dfac",
+    "case-f6b07c34f262",
+    "case-011764d6dd61",
+    "case-757a04b24d4c",
+    "case-a56286e267e3",
+    "case-600ca04e884e"
+  ],
+  "hypothesis": "Several bad rollbacks likely came from treating any recent deployment as causal, even when the timing was weak. Requiring the deployment timing to line up with the regression start should reduce rollbacks of unrelated changes.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "up"
+  }
+}

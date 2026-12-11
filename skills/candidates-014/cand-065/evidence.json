@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-065",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-011764d6dd61",
+    "case-850e0b013255",
+    "case-6cfa32634c18",
+    "case-0013a1bdebe6",
+    "case-757a04b24d4c",
+    "case-5ad21c4de0b1"
+  ],
+  "hypothesis": "The agent is treating deployment presence as actionable without explicitly reasoning about whether the change could have preceded the degradation. Adding a dedicated timing-comparison step should make it less likely to act before validating basic causality.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "up"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-014",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-6614e0482c59",
+    "case-c96f566e928f",
+    "case-d23e4237f656",
+    "case-d99759ceca44",
+    "case-ea8b19e3ce78",
+    "case-757a04b24d4c"
+  ],
+  "hypothesis": "The current skill treats the presence of a recent deployment as sufficient cause, which can lead to rolling back when load or service saturation is a better explanation. Making rollback contingent on the deployment being the best remaining explanation should reduce unnecessary reversions.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "up"
+  }
+}

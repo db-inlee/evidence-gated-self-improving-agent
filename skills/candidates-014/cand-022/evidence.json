@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-022",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-8ec326a79c76",
+    "case-6cfa32634c18",
+    "case-b52faebec95b",
+    "case-c03e5d1c4a7a",
+    "case-011764d6dd61",
+    "case-6ee83003afb9"
+  ],
+  "hypothesis": "The agent is rolling back on deployment presence without first excluding increased demand as the immediate cause. Requiring request rate to be no higher than baseline before rollback should force that missing observation and reduce acting too early.",
+  "expected_effect": {
+    "cd": "none",
+    "es": "up"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-083",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-c96f566e928f",
+    "case-f9804e882f6a",
+    "case-eacaf3e3e081",
+    "case-62bc5b30981d",
+    "case-d99759ceca44",
+    "case-7b141de306da"
+  ],
+  "hypothesis": "Several incorrect rollbacks targeted the newest deployment even though the service had already begun degrading earlier, so the rollback could not address the cause. Making causal ordering explicit in the deployment check should reduce reverting unrelated changes.",
+  "expected_effect": {
+    "cd": "up",
+    "es": "none"
+  }
+}

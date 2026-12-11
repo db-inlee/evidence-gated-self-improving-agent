@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-033",
+  "failure_type": "WRONG_INTERVENTION",
+  "source_cases": [
+    "case-7b141de306da",
+    "case-f6b07c34f262",
+    "case-d23e4237f656",
+    "case-4ab1f06bb5c1",
+    "case-774fd83dc0e4",
+    "case-7e247a084e9e"
+  ],
+  "hypothesis": "The current skill treats any earlier deployment as sufficient cause, which can misattribute incidents that arise well after a release. Tightening rollback to cases where the degradation starts with the latest deployment should reduce reverting healthy code for unrelated incidents.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}

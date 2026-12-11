@@ -1,0 +1,17 @@
+{
+  "candidate_id": "cand-007",
+  "failure_type": "PREMATURE_ACTION",
+  "source_cases": [
+    "case-5ad21c4de0b1",
+    "case-d99759ceca44",
+    "case-757a04b24d4c",
+    "case-ea8b19e3ce78",
+    "case-2dde3ada1a19",
+    "case-f6b07c34f262"
+  ],
+  "hypothesis": "The failures show the agent treated a recent deployment as enough to act, without first completing the investigation of other likely explanations. Requiring resource and traffic inspection before rollback should reduce acting too early when load or saturation is the more immediate cause.",
+  "expected_effect": {
+    "cd": "down",
+    "es": "up"
+  }
+}
