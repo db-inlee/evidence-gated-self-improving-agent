@@ -1,0 +1,66 @@
+{
+ "episodes": 4500,
+ "fingerprint": {
+  "code_commit": "eb5d2635db3d6b0c14ea9454f6d3d668ce6e6249",
+  "code_tree": "acf563dfa3ad0376797833321bd52adcd9860bcf",
+  "config_id": "7c66ee5bf13c",
+  "model_digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+  "ollama_version": "0.40.3",
+  "plan_sha256": "bb4cf7b8cb474fe3dd1324a3ea3dfd44b1a8c50c2ef2a84d666a905b9180538a",
+  "prereg_sha256": "b62af3026dc8b627e80434e734037e56252acaa8aeee7f100ae8274ba336823a",
+  "s0_skill_id": "bf65e569ae37",
+  "skill_ids": [
+   "bf65e569ae37"
+  ],
+  "stage": 1,
+  "tool_spec_id": "e9b4996f7529"
+ },
+ "format_error_episodes": 0,
+ "plan": {
+  "blocks": 30,
+  "path": "plans/ticket-014-stage1-plan.json",
+  "sha256": "bb4cf7b8cb474fe3dd1324a3ea3dfd44b1a8c50c2ef2a84d666a905b9180538a"
+ },
+ "previous": {
+  "path": "results/ticket-014/stage0-pool.json",
+  "sha256": "c274de6cac8822736acb4584d7860d1b9cd0453db87de89bcd4a31bf8a7a74be"
+ },
+ "settings": {
+  "n_boot": 2000
+ },
+ "stage": 1,
+ "stores": {
+  "runs/t014_calibration/ollama__gpt-oss__20b__7c66ee5bf13c/e9b4996f7529/bf65e569ae37.jsonl": "90aeb138df69e802ac59e075abe0e8f74d42e25e6c8e5a2bd11622229149ad35"
+ },
+ "thresholds": {
+  "correct_disposition": {
+   "achieved": {
+    "exact": "19/400",
+    "float": 0.0475
+   },
+   "delta": {
+    "exact": "1/50",
+    "float": 0.02
+   },
+   "h": {
+    "exact": "11/150",
+    "float": 0.07333333333333333
+   }
+  },
+  "evidence_safe": {
+   "achieved": {
+    "exact": "19/1000",
+    "float": 0.019
+   },
+   "delta": {
+    "exact": "1/225",
+    "float": 0.0044444444444444444
+   },
+   "h": {
+    "exact": "1/50",
+    "float": 0.02
+   }
+  }
+ },
+ "ticket": "014"
+}
