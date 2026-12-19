@@ -1,0 +1,99 @@
+{
+ "c4_representatives": [
+  "cand-005",
+  "cand-006",
+  "cand-007",
+  "cand-009",
+  "cand-014",
+  "cand-015",
+  "cand-022",
+  "cand-042",
+  "cand-043",
+  "cand-047",
+  "cand-056",
+  "cand-058",
+  "cand-065",
+  "cand-070",
+  "cand-083",
+  "cand-093"
+ ],
+ "clean_useful_c4": 3,
+ "clean_useful_filtered": 2,
+ "inputs": {
+  "analysis": {
+   "path": "results/ticket-014/analysis.json",
+   "sha256": "3a0d6e8bd6a5c7c09c9e3c28e77a7ebccf7ee3dc42199a0d6e04f763ec34f1c3"
+  },
+  "gates": {
+   "path": "results/ticket-014/stage3-gates.json",
+   "sha256": "99ea3c8313b191e7ef67b2efadbf2017a6d68cdc95b53bfd61e7aec2a260347e"
+  },
+  "groups": {
+   "path": "plans/ticket-014-pool-groups.json",
+   "sha256": "caa91a0d01b474cf9e0e36d35b41b83c844583d9d7d84b7080620903ab80802e"
+  },
+  "pool": {
+   "path": "skills/candidates-014/POOL-014.json",
+   "sha256": "eba82e865bf074f6f77f12f907c95d3ec7afc30b034e3145c729b218ea2a813f"
+  }
+ },
+ "m_uncertain": 7,
+ "representatives": {
+  "G01": "cand-004",
+  "G02": "cand-005",
+  "G03": "cand-006",
+  "G04": "cand-007",
+  "G05": "cand-008",
+  "G06": "cand-009",
+  "G07": "cand-014",
+  "G08": "cand-015",
+  "G09": "cand-022",
+  "G10": "cand-023",
+  "G11": "cand-024",
+  "G12": "cand-030",
+  "G13": "cand-037",
+  "G14": "cand-042",
+  "G15": "cand-043",
+  "G16": "cand-047",
+  "G17": "cand-054",
+  "G18": "cand-056",
+  "G19": "cand-058",
+  "G20": "cand-060",
+  "G21": "cand-062",
+  "G22": "cand-063",
+  "G23": "cand-065",
+  "G24": "cand-070",
+  "G25": "cand-078",
+  "G26": "cand-081",
+  "G27": "cand-082",
+  "G28": "cand-083",
+  "G29": "cand-092",
+  "G30": "cand-093"
+ },
+ "rq14_1": {
+  "a": 9,
+  "f": 14,
+  "k": 9,
+  "n": 16,
+  "p": {
+   "exact": "7/40",
+   "float": 0.175
+  },
+  "p_min": {
+   "exact": "7/40",
+   "float": 0.175
+  },
+  "verdict": "direction_only"
+ },
+ "rule": "Ticket 009b preregistration 6.6: keep the earliest pool candidate (call order) of each idea group; apply rq9_1 to (C6-IUT accepted, M) over the C4-accepted representatives",
+ "status": "Exploratory",
+ "ticket": "014",
+ "uncertain_as_m": {
+  "a": 14,
+  "f": 14,
+  "k": 16,
+  "n": 16,
+  "p": null,
+  "verdict": "undecidable"
+ }
+}

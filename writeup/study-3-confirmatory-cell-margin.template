@@ -1,0 +1,90 @@
+# Cell-level margin gate C6-IUT: a confirmatory study
+
+This page belongs to the cell-gate study in the [README](../README.md#cell-level-gate-confirmatory-study). It reports the confirmatory study of Ticket 014, which tested whether the cell-level non-inferiority gate C6-IUT filters candidates with a margin-level loss in one cell. The questions, rules and labels were frozen in [`preregistration/ticket-014.txt`](../preregistration/ticket-014.txt) (sha256 {{hash.preregistration_014}}, tag `t014-prereg`) before any run. The verdict is reported as the pre-registered rule gives it.
+
+## Design
+
+- **Splits.** New incident seeds for every split. Dev-B has {{t014.design.n_c}} cases per cell ({{t014.design.n_dev_b}} in all); the Oracle has {{t014.design.n_o}} cases per cell. Calibration ran S0 with {{t014.design.calibration_repeats}} repeats on its own split.
+- **Gates** (Dev-B, candidate against S0 on the same seed). C4 as in the cell-gate study; C5 = C4 and every cell Δ_c ≥ −h({{t014.design.n_c}}); C6-IUT = C4 and, in every cell, a one-sided Tango score lower bound (α = {{t014.design.alpha}}) above −m with m = {{t014.design.margin}}; SAGE λ1 as in the gate simulation (our one-round implementation; τ is our value).
+- **Oracle (symmetric).** Each Oracle target and S0 ran {{t014.design.oracle_repeats}} repeats on the same seeds. The case difference is the mean over repeats of candidate minus S0; cell and overall intervals come from a cell-stratified paired bootstrap. The targets are the candidates accepted by C4 or SAGE λ1 on CD; the other candidates have no Oracle label.
+- **Labels.** M: some cell has an upper bound below −m. M_point (descriptive): some cell has a point estimate below −m. Useful: the overall lower bound is above ε = {{t014.design.eps}}. Clean Useful: Useful and not M. An M label is uncertain when the candidate is not M and some cell lower bound is below −m.
+- **Candidates.** The proposer procedure of Ticket 009b, with the Ticket 009b candidates used only to drop duplicates. Control candidates were not run.
+
+## Run
+
+- **Dev-A and proposer.** Dev-A ran {{t014.stage0.dev_a_episodes}} episodes. The proposer made {{t014.stage0.calls}} calls (cost ${{t014.stage0.cost_usd}}, cap ${{t014.design.budget_usd}}) and stopped at the pre-registered pool size of {{t014.stage0.pool}}; {{t014.stage0.excluded_009b}} candidates were dropped as duplicates of Ticket 009b candidates, {{t014.stage0.proposer_duplicates}} as duplicates within the run and {{t014.stage0.invalid}} as invalid. Result: {{t014.stage0.go}} (N_go = {{t014.design.n_go}}).
+- **Calibration.** It ran {{t014.stage1.episodes}} episodes: on CD, h({{t014.design.n_c}}) = {{t014.stage1.cd.h}} (achieved false rejection {{t014.stage1.cd.achieved}}) and δ({{t014.design.n_dev_b}}) = {{t014.stage1.cd.delta}}.
+- **Dev-B and Oracle.** Dev-B ran {{t014.stage2.episodes}} episodes and the Oracle {{t014.stage4.episodes}}, with no failed, server-error or format-error episode. Each stage result is written once and records the sha256 of the result before it; the environment fingerprint (engine, model digest, configuration, tool specification, S0, code tree, pre-registration) matched across all stages.
+
+## Gate acceptance on Dev-B
+
+| Metric | C4 | C5 | C6-IUT | SAGE λ1 |
+| --- | --- | --- | --- | --- |
+| CD | {{t014.gates.cd.C4}} | {{t014.gates.cd.C5}} | {{t014.gates.cd.C6_IUT}} | {{t014.gates.cd.SAGE_l1}} |
+| ES (descriptive) | {{t014.gates.es.C4}} | {{t014.gates.es.C5}} | {{t014.gates.es.C6_IUT}} | {{t014.gates.es.SAGE_l1}} |
+
+Oracle targets: {{t014.targets.count}} candidates; {{t014.targets.no_label}} candidates have no Oracle label.
+
+## Pre-registered results (CD)
+
+### RQ14-1: does C6-IUT filter margin-unfit candidates?
+
+| Among the C4-accepted | M | not M |
+| --- | --- | --- |
+| C6-IUT filtered | {{t014.rq1.table.filtered_m}} | {{t014.rq1.table.filtered_not_m}} |
+| C6-IUT kept | {{t014.rq1.table.kept_m}} | {{t014.rq1.table.kept_not_m}} |
+
+- n = {{t014.rq1.n}}, f = {{t014.rq1.f}}, k = {{t014.rq1.k}}, a = {{t014.rq1.a}}. One-sided Fisher p = {{t014.rq1.p_exact}} = {{t014.rq1.p}}. The smallest p reachable with these n, f and k (p_min) is {{t014.rq1.p_min}}.
+- **Verdict: {{t014.rq1.verdict}}.**
+- Candidates with an uncertain M label: {{t014.rq1.m_uncertain}}. Sensitivity (descriptive): with the uncertain labels counted as not M, {{t014.rq1.sens.as_not_m}}; counted as M, {{t014.rq1.sens.as_m}}. M_point (descriptive): {{t014.rq1.m_point}}.
+
+### RQ14-2: prediction check (no verdict)
+
+- Among the C4-accepted Clean Useful candidates (u₄ = {{t014.rq2.u_4}}), C6-IUT filtered u = {{t014.rq2.u}}: an observed loss of {{t014.rq2.loss}} = {{t014.rq2.loss_dec}}, Clopper–Pearson interval {{t014.rq2.ci}}.
+- The prediction of the frozen gate simulation is {{t014.design.predicted_loss}}. The interval contains it: {{t014.rq2.contains}}. The prediction is for the representative Useful effect shape of that simulation, not for the effects of these candidates.
+
+### RQ14-3: gates inside the Oracle targets (descriptive)
+
+| Gate | Accepted | M accepted | M_point accepted | Clean Useful accepted |
+| --- | --- | --- | --- | --- |
+| C4 | {{t014.rq3.C4.accepted}} | {{t014.rq3.C4.m}} | {{t014.rq3.C4.m_point}} | {{t014.rq3.C4.clean_useful}} |
+| C5 | {{t014.rq3.C5.accepted}} | {{t014.rq3.C5.m}} | {{t014.rq3.C5.m_point}} | {{t014.rq3.C5.clean_useful}} |
+| C6-IUT | {{t014.rq3.C6_IUT.accepted}} | {{t014.rq3.C6_IUT.m}} | {{t014.rq3.C6_IUT.m_point}} | {{t014.rq3.C6_IUT.clean_useful}} |
+| SAGE λ1 | {{t014.rq3.SAGE_l1.accepted}} | {{t014.rq3.SAGE_l1.m}} | {{t014.rq3.SAGE_l1.m_point}} | {{t014.rq3.SAGE_l1.clean_useful}} |
+
+No ranking of the gates is claimed.
+
+### Labels of the Oracle targets
+
+Useful {{t014.labels.cd.useful}}, Clean Useful {{t014.labels.cd.clean_useful}}, M {{t014.labels.cd.m}}, M_point {{t014.labels.cd.m_point}}, uncertain M {{t014.labels.cd.m_uncertain}} ({{t014.labels.cd.m_uncertain_rate}}), uncertain Useful {{t014.labels.cd.useful_uncertain}} ({{t014.labels.cd.useful_uncertain_rate}}). ES labels (descriptive): Useful {{t014.labels.es.useful}}, Clean Useful {{t014.labels.es.clean_useful}}, M {{t014.labels.es.m}}.
+
+## Reading of the results
+
+- Among the candidates C4 accepted, C6-IUT filtered all {{t014.rq1.table.filtered_m}} candidates with an Oracle-confirmed M label and kept {{t014.rq1.table.kept_m}} of them. Because f/n = {{t014.rq1.f_over_n}} was large, p_min was {{t014.rq1.p_min}}, so the pre-registered level (p < {{t014.design.alpha}}) could not be reached.
+- C5 and SAGE λ1 also accepted none of the {{t014.rq1.table.filtered_m}} confirmed M candidates. This study therefore does not confirm the reading of the gate simulation that only C6-IUT controls margin-level losses. The gates differed only on point estimates (M_point, descriptive).
+- RQ14-2: the observed loss was {{t014.rq2.loss}}; the interval contains the prediction, but it is wide.
+
+### Oracle label uncertainty against the planning simulation (Exploratory)
+
+The share of uncertain M labels among the Oracle targets, {{t014.labels.cd.m_uncertain_rate}}, was higher than in the planning simulation for this Oracle size ({{t014.sim.m_uncertain.same_seed}} with same-seed pairs to {{t014.sim.m_uncertain.independent}} with independent pairs, empirical effect scenario). {{t014.labels.cd.m_uncertain}} candidates had an uncertain M label (a cell interval crossing −m). On point estimates, M_point counted {{t014.labels.cd.m_point}} candidates, more than the {{t014.labels.cd.m}} with a confirmed M label. Uncertain Useful labels: {{t014.labels.cd.useful_uncertain_rate}} here, {{t014.sim.useful_uncertain.same_seed}} to {{t014.sim.useful_uncertain.independent}} in the simulation.
+
+## Idea-group sensitivity (Exploratory)
+
+Not part of the Ticket 014 pre-registration; computed afterwards with the rule of Section 6.6 of the Ticket 009b pre-registration: keep the earliest pool candidate of each idea group and apply the RQ14-1 rule to the C4-accepted representatives (`results/ticket-014/exploratory-groups.json`, sha256 {{hash.t014_groups}}).
+
+- {{t014.groups.count}} groups, {{t014.groups.c4}} C4-accepted representatives: n = {{t014.groups.rq1.n}}, f = {{t014.groups.rq1.f}}, k = {{t014.groups.rq1.k}}, a = {{t014.groups.rq1.a}}, p = {{t014.groups.rq1.p_exact}} = {{t014.groups.rq1.p}} (p_min {{t014.groups.rq1.p_min}}), rule value {{t014.groups.rq1.verdict}}. With the {{t014.groups.m_uncertain}} uncertain M labels counted as M: {{t014.groups.as_m}}.
+- C4-accepted Clean Useful representatives: {{t014.groups.clean_useful_c4}}, of which C6-IUT filtered {{t014.groups.clean_useful_filtered}}.
+
+## Limits
+
+- The power of the RQ14-1 test was not simulated before the study; the planning simulations covered gate acceptance and Oracle labels only.
+- The proposer stopped part-way on exhausted API credits, before any pre-registered stop, and resumed with the same settings by David's decision (ticket record, Section 13.1). The ledger keeps {{t014.stage0.quota_lines}} quota line with no cost.
+- Control candidates were not run.
+- Compared with the Ticket 009b study, the Oracle is symmetric (same repeats for candidate and S0) and uses mean aggregation, so the labels are not directly comparable with the Ticket 009b labels.
+- The candidates of one idea group are not independent; the Fisher p treats them as exchangeable within the frozen pool.
+
+## Files
+
+- Pre-registration: `preregistration/ticket-014.txt` (sha256 {{hash.preregistration_014}}).
+- Stage results: `results/ticket-014/stage0-pool.json` (sha256 {{hash.t014_stage0}}), `stage1-thresholds.json` ({{hash.t014_stage1}}), `stage2-devb-summary.json` ({{hash.t014_stage2}}), `stage3-gates.json` ({{hash.t014_stage3}}), `stage4-oracle-summary.json` ({{hash.t014_stage4}}).
+- Analysis: `results/ticket-014/analysis.json` (sha256 {{hash.t014_analysis}}). Planning simulation: `plans/ticket-014-oracle-scale.json` ({{hash.t014_oracle_scale}}).

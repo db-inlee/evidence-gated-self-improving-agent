@@ -105,6 +105,7 @@ def test_a_changed_012_result_is_refused(tmp_path: Path) -> None:
         w.AUDIT_013_SIDECAR,
         w.PREREG_009B_PATH,
         w.PREREG_009_PATH,
+        w.PREREG_014_PATH,
         w.PREREG_009_SHA_PATH,
     ):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)

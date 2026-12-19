@@ -70,6 +70,7 @@ def copy_inputs(tmp_path: Path) -> Path:
         w.AUDIT_013_SIDECAR,
         w.PREREG_009B_PATH,
         w.PREREG_009_PATH,
+        w.PREREG_014_PATH,
         w.PREREG_009_SHA_PATH,
     ):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)

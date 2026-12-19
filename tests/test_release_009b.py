@@ -312,6 +312,7 @@ def test_load_follow_up_picks_up_a_written_manifest(tmp_path: Path) -> None:
         w.AUDIT_013_SIDECAR,
         w.PREREG_009B_PATH,
         w.PREREG_009_PATH,
+        w.PREREG_014_PATH,
         w.PREREG_009_SHA_PATH,
     ):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)

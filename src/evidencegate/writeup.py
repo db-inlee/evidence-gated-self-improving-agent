@@ -21,6 +21,8 @@
 - Ticket 012 경로 A의 0단계·1단계 결과(`t012.stage0.`, `t012.stage1.`)와 기준 파일의 기준률·k 규칙
   (`t012.criteria.`), Ticket 013 감사 요약(`audit.`), Ticket 013 모의·보정·재생(`t013.`)은 모두
   exploratory다. 이득 값은 보정 파일에서만 읽는다.
+- Ticket 014 확증 연구 D(`t014.`): 단계 결과와 분석은 result, 묶음 대표 풀 민감도와 계획 모의 범위는
+  exploratory, 사전 등록 설계 값은 design이다(`t014.writeup_values`).
 """
 
 import argparse
@@ -106,8 +108,53 @@ FOLLOW_UP_INPUTS: dict[str, tuple[Path, str]] = {
         Path("results/ticket-013/replay-009b-c6.json"),
         "8d61b1ec89ad1cd498e69f03e55197c96b458652350821a1b23b02ca8f5d8cd9",
     ),
+    # Ticket 014 확증 연구 D(단계 결과·분석은 result, 묶음 민감도·계획 모의는 exploratory)
+    "t014_stage0": (
+        Path("results/ticket-014/stage0-pool.json"),
+        "c274de6cac8822736acb4584d7860d1b9cd0453db87de89bcd4a31bf8a7a74be",
+    ),
+    "t014_stage1": (
+        Path("results/ticket-014/stage1-thresholds.json"),
+        "6f9bb1b15db983fd807778b5f4b2074188e618694b65332507026f53064ec3b8",
+    ),
+    "t014_stage2": (
+        Path("results/ticket-014/stage2-devb-summary.json"),
+        "bab7434a310c1688b34d5a060a33785c10a2635b6afc075f39dc2cc1ab2d5c05",
+    ),
+    "t014_stage3": (
+        Path("results/ticket-014/stage3-gates.json"),
+        "99ea3c8313b191e7ef67b2efadbf2017a6d68cdc95b53bfd61e7aec2a260347e",
+    ),
+    "t014_stage4": (
+        Path("results/ticket-014/stage4-oracle-summary.json"),
+        "fe059a140fa42646f3b8c6582043b4826169b0c3f022e9108cf7d249f69c9987",
+    ),
+    "t014_analysis": (
+        Path("results/ticket-014/analysis.json"),
+        "3a0d6e8bd6a5c7c09c9e3c28e77a7ebccf7ee3dc42199a0d6e04f763ec34f1c3",
+    ),
+    "t014_groups": (
+        Path("results/ticket-014/exploratory-groups.json"),
+        "1f9c477cc69f03ff2d3e1076543ee1860899a7605f1fa00be86bed3343bbd892",
+    ),
+    "t014_oracle_scale": (
+        Path("plans/ticket-014-oracle-scale.json"),
+        "64f20ac10a9a4091289500a16e71c9162cd8b2bd1a750859bda2701f28aa94ff",
+    ),
 }
+PREREG_014_PATH = Path("preregistration/ticket-014.txt")
+PREREG_014_SHA256 = "b62af3026dc8b627e80434e734037e56252acaa8aeee7f100ae8274ba336823a"
 T013_RESULTS = ("t013_sim", "t013_gain", "t013_replay", "t013_replay_c6")
+T014_RESULTS = (
+    "t014_stage0",
+    "t014_stage1",
+    "t014_stage2",
+    "t014_stage3",
+    "t014_stage4",
+    "t014_analysis",
+    "t014_groups",
+    "t014_oracle_scale",
+)
 AUDIT_013_SIDECAR = Path("writeup/inputs/audit_013.json.sha256")
 # 012 기준 파일에서 문서에 쓰는 절(기준률, k 규칙)만 편다
 T012_CRITERIA_SECTIONS = ("base_rate", "k_rule")
@@ -473,6 +520,7 @@ class FollowUp:
     audit_013: dict[str, Any] = dataclass_field(default_factory=dict)
     t013: dict[str, dict[str, Any]] = dataclass_field(default_factory=dict)  # T013_RESULTS
     releases: dict[str, dict[str, Any]] = dataclass_field(default_factory=dict)  # 있는 매니페스트만
+    t014: dict[str, dict[str, Any]] = dataclass_field(default_factory=dict)  # T014_RESULTS
 
 
 def _file_sha(path: Path) -> str:
@@ -510,6 +558,9 @@ def load_follow_up(root: Path) -> FollowUp:
         if recorded != expected:
             raise ValueError(f"{sidecar} sidecar records {recorded}, fixed {expected}")
     check_t009b_inputs(data["t009b"], root=root)
+    prereg_014 = _file_sha(root / PREREG_014_PATH)
+    if prereg_014 != PREREG_014_SHA256:
+        raise ValueError(f"{PREREG_014_PATH} sha256 {prereg_014} is not {PREREG_014_SHA256}")
     prereg_009 = _file_sha(root / PREREG_009_PATH)
     if recorded_sha256(root / PREREG_009_SHA_PATH) != prereg_009:
         raise ValueError(f"{PREREG_009_PATH} sha256 {prereg_009} does not match its record")
@@ -530,6 +581,7 @@ def load_follow_up(root: Path) -> FollowUp:
         data["audit_013"],
         {name: data[name] for name in T013_RESULTS},
         releases,
+        {name: data[name] for name in T014_RESULTS},
     )
 
 
@@ -593,6 +645,14 @@ def _t013(f: FollowUp) -> dict[str, Value]:
                        f.t013["t013_replay_c6"])  # fmt: skip
 
 
+def _t014(f: FollowUp) -> dict[str, Value]:
+    from evidencegate.t014.writeup_values import t014_values
+
+    if not f.t014:
+        return {}
+    return t014_values(*(f.t014[name] for name in T014_RESULTS))
+
+
 def _follow_up_values(f: FollowUp) -> dict[str, Value]:
     run = f.run_009b
     provenance = {k: v for k, v in run["provenance"].items() if k != "inputs"}
@@ -607,6 +667,8 @@ def _follow_up_values(f: FollowUp) -> dict[str, Value]:
         "hash.t012_criteria": FOLLOW_UP_INPUTS["t012_criteria"][1],
         "hash.audit_013": FOLLOW_UP_INPUTS["audit_013"][1],
         **{f"hash.{name}": FOLLOW_UP_INPUTS[name][1] for name in T013_RESULTS},
+        **{f"hash.{name}": FOLLOW_UP_INPUTS[name][1] for name in T014_RESULTS},
+        "hash.preregistration_014": PREREG_014_SHA256,
         "hash.preregistration_009b": inputs["preregistration"],
         "hash.preregistration_009": f.preregistration_009_sha256,
         "hash.t009b_pool": inputs["pool"],
@@ -627,6 +689,7 @@ def _follow_up_values(f: FollowUp) -> dict[str, Value]:
         ),
         **flatten_result("audit", f.audit_013["audit"], kind="exploratory"),
         **_t013(f),
+        **_t014(f),
         **flatten_result("t009.thresholds", f.thresholds),
         **flatten_result("run", run["run"], kind="run"),
         **flatten_result("provenance", provenance, kind="provenance"),

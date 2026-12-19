@@ -167,6 +167,14 @@ After the audit, a simulation without LLM calls (frozen plan and addendum) asked
 - On the Ticket 009b pool, C5 and SAGE (our implementation, τ = 0.05 is our value) both filtered most of the Severe candidates that C4 accepted; this gives no evidence that C5 is better than SAGE. C5 is a filter for large losses, not a control of margin-level losses.
 - Gain values are quoted only from `results/ticket-013/sim-gain-correction.json`; the gain values in `results/ticket-013/sim.json` are invalid.
 
+### Margin-level cell gate C6-IUT (confirmatory study, Ticket 014)
+
+A second confirmatory study, pre-registered in [`preregistration/ticket-014.txt`](preregistration/ticket-014.txt) before any run, asked whether C6-IUT (C4 and, in every cell, a Tango lower bound above −m, m = 0.05) filters the candidates whose Oracle estimate shows a margin-level loss in one cell (label M). It used new seeds, 150 Dev-B cases per cell and a symmetric Oracle (100 cases per cell, 3 repeats for candidate and S0, mean aggregation). Details, tables and limits are in [`docs/study-3-confirmatory-cell-margin.md`](docs/study-3-confirmatory-cell-margin.md).
+
+- C4 accepted 25 of 40 candidates on CD. C6-IUT filtered 21 of them, among them all 11 with a confirmed M label, and kept 0 M candidates. One-sided Fisher p = 0.0791; because f/n = 21/25, the smallest reachable p was also 0.0791, so the pre-registered level could not be reached. RQ14-1: direction_only.
+- C5 and SAGE λ1 also accepted none of the confirmed M candidates, so the study does not confirm that only C6-IUT controls margin-level losses; the gates differed only on point estimates (M_point accepted: C5 5, SAGE λ1 1, C6-IUT 0; descriptive).
+- 14 of 25 Oracle targets had an uncertain M label. RQ14-2 (prediction check, no verdict): C6-IUT filtered 5/8 of the C4-accepted Clean Useful candidates; the interval [0.245, 0.915] contains the simulated prediction 0.2581, but it is wide.
+
 ## Harness knob probes (Exploratory)
 
 Everything in this section is exploratory. Both probes used Dev-A only, before any pre-registration for harness edits. Both used the same knobs: P1 lists the traffic tool at the top; P2 lists dependency health before deployments; P3 and P4 add a usage note to the traffic and dependency descriptions; P5 and P6 show tool output as key-value lines and as compact JSON. P0 caps the tool calls and does not count toward the decision. That the harness fields themselves reach the model is checked by tests on the request sent to the model.

@@ -60,6 +60,11 @@ DOCUMENTS: tuple[Document, ...] = (
         Path("docs/study-2-gate-simulation.md"),
         "en",
     ),
+    Document(  # Ticket 014 확증 연구 D
+        Path("writeup/study-3-confirmatory-cell-margin.template"),
+        Path("docs/study-3-confirmatory-cell-margin.md"),
+        "en",
+    ),
     Document(Path("writeup/README.ko.template"), Path("README.ko.md"), "ko"),
 )
 VALUES_PATH = Path("writeup/generated/values.json")
