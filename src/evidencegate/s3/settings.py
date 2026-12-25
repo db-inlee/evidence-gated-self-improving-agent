@@ -18,6 +18,11 @@ from evidencegate.eval_constants import CONFIG_ID, POLICY_ID, TOOL_SPEC_ID
 
 # 실행 장비(David 결정): 연구 전체를 이 장비로 고정하고 지문에 남긴다.
 MACHINE: dict[str, str] = {"hw_model": "Mac15,3", "chip": "Apple M3"}
+# 실행 엔진(David 결정 2026-12-25): 연구 종료까지 업그레이드하지 않는다. 009b·014 기록과 같다.
+OLLAMA_VERSION = "0.40.3"
+# 병렬: 클라이언트 동시 2, 서버 OLLAMA_NUM_PARALLEL 2(009b·014 기록과 같다)
+PARALLEL = 2
+THINK = False  # thinking off(David 결정 2026-12-25)
 
 # 분할: (이름, 첫 incident seed, 칸당 수). 기존 기록 범위(100,000 ~ 1,400,099)와 겹치지 않는다.
 SCREENING = ("s3_screening", 2_000_000, 20)

@@ -1,0 +1,53 @@
+{
+ "decided": "2026-12-25 David (plans/study-3-plan.md sections 2, 3 and 10)",
+ "engine": {
+  "machine": {
+   "chip": "Apple M3",
+   "hw_model": "Mac15,3"
+  },
+  "ollama_version": "0.40.3",
+  "parallel": 2,
+  "think": false
+ },
+ "judgement": "point estimates over both repeats; every rule must pass; bounds are inclusive (<= for maxima, >= for minima); no rule is relaxed after the result",
+ "models_in_order": [
+  {
+   "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+   "tag": "gemma4:12b",
+   "think": false
+  },
+  {
+   "digest": null,
+   "tag": "gemma4:26b-a4b-it-qat",
+   "think": false
+  }
+ ],
+ "order": "gemma4:12b (think off) first; if it passes it is fixed. If it fails, gemma4:26b-a4b-it-qat (think off) after David approves the install and the measured memory fits; if both fail, Study 3 stops",
+ "repeats": [
+  0,
+  1
+ ],
+ "rules": {
+  "ceiling_cd": 0.85,
+  "floor_cd": 0.05,
+  "max_floor_cells": 2,
+  "max_format_error_rate": 0.02,
+  "max_mean_seconds": 30.0,
+  "max_swap_increase_mb": 0.0,
+  "min_ceiling_cells": 3,
+  "min_failure_cells": 2,
+  "min_loop_completion": 0.98,
+  "min_room_cells": 1,
+  "room_cd": 0.5
+ },
+ "skill": {
+  "name": "S0",
+  "skill_id": "bf65e569ae37"
+ },
+ "split": {
+  "first_seed": 2000000,
+  "name": "s3_screening",
+  "per_cell": 20
+ },
+ "version": 1
+}
