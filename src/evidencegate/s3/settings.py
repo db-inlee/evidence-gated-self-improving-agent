@@ -1,0 +1,102 @@
+"""Study 3 고정 값(계획 `plans/study-3-plan.md`, 2026-12-25 David 결정). 한곳에 모은다.
+
+- 설정만 009b와 다르다. 분석은 009b 동결 코드(`evidencegate.t009b.analysis`)를 그대로 쓴다
+  (`evidencegate.s3.analysis`).
+- `T009B`는 009b의 설정을 그대로 담은 값이다. 이것을 주입하면 009b 결과가 바이트 단위로 재현되어야
+  한다(`tests/test_s3.py`).
+- Study 3의 설정은 base-rate 점검과 사전 등록에서 정해지는 값(모델 설정 ID, 임계값 파일, 풀 경로)이
+  생긴 뒤 같은 모양으로 더한다.
+"""
+
+import dataclasses
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from evidencegate.eval_constants import CONFIG_ID, POLICY_ID, TOOL_SPEC_ID
+
+# 실행 장비(David 결정): 연구 전체를 이 장비로 고정하고 지문에 남긴다.
+MACHINE: dict[str, str] = {"hw_model": "Mac15,3", "chip": "Apple M3"}
+
+# 분할: (이름, 첫 incident seed, 칸당 수). 기존 기록 범위(100,000 ~ 1,400,099)와 겹치지 않는다.
+SCREENING = ("s3_screening", 2_000_000, 20)
+MAIN_SPLITS: tuple[tuple[str, int, int], ...] = (
+    ("s3_dev_a", 3_100_000, 10),
+    ("s3_calibration", 3_200_000, 70),
+    ("s3_dev_b", 3_300_000, 70),
+    ("s3_oracle", 3_400_000, 50),
+)
+
+# base-rate 점검(계획 2절, David 결정 2026-12-25)
+SCREENING_REPEATS = (0, 1)
+SCREENING_MODELS: tuple[dict[str, Any], ...] = (
+    # 순서대로 점검한다. 앞 모델이 통과하면 확정, 실패하면 다음(설치는 그때 David 승인).
+    {
+        "tag": "gemma4:12b",
+        "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+        "think": False,
+    },
+    {"tag": "gemma4:26b-a4b-it-qat", "digest": None, "think": False},
+)
+# 통과 기준(모든 칸 기준은 점추정으로 판정)
+MAX_FORMAT_ERROR_RATE = 0.02
+MIN_LOOP_COMPLETION = 0.98
+CEILING_CD, MIN_CEILING_CELLS = 0.85, 3
+ROOM_CD, MIN_ROOM_CELLS = 0.50, 1
+FLOOR_CD, MAX_FLOOR_CELLS = 0.05, 2
+MIN_FAILURE_CELLS = 2  # 선별 split에서 S0 실패(CD 또는 ES 거짓)가 있는 칸
+MAX_MEAN_SECONDS = 30.0
+
+
+def machine_ok(machine: Mapping[str, Any] | None) -> bool:
+    return dict(machine or {}) == MACHINE
+
+
+@dataclass(frozen=True)
+class StudyConfig:
+    """009b 분석 코드에 주입하는 설정(그 모듈의 전역 이름과 입력 경로)."""
+
+    name: str
+    policy_id: str
+    config_id: str
+    tool_spec_id: str
+    dev_b_split: str
+    oracle_split: str
+    n_full: int
+    thresholds_path: Path
+    pool_path: Path
+    pool_groups_path: Path
+    plan_path: Path
+    preregistration_path: Path
+    out_path: Path
+    null_label_rate_plan: Mapping[str, str] = field(default_factory=dict)
+
+    def replace(self, **changes: Any) -> "StudyConfig":
+        return dataclasses.replace(self, **changes)
+
+
+def _t009b() -> StudyConfig:
+    from evidencegate.t009b import analysis as frozen
+    from evidencegate.t009b import run_plan
+    from evidencegate.t009b import settings as t9s
+
+    return StudyConfig(
+        name="t009b",
+        policy_id=POLICY_ID,
+        config_id=CONFIG_ID,
+        tool_spec_id=TOOL_SPEC_ID,
+        dev_b_split=frozen.DEV_B_SPLIT,
+        oracle_split=frozen.ORACLE_SPLIT,
+        n_full=frozen.N_FULL,
+        thresholds_path=t9s.THRESHOLDS_PATH,
+        pool_path=t9s.POOL_PATH,
+        pool_groups_path=t9s.POOL_GROUPS_PATH,
+        plan_path=run_plan.PLAN_PATH,
+        preregistration_path=t9s.PREREG_FILE,
+        out_path=frozen.OUT_PATH,
+        null_label_rate_plan=dict(frozen.NULL_LABEL_RATE_PLAN),
+    )
+
+
+T009B = _t009b()
