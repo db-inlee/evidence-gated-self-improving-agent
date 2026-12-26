@@ -41,7 +41,9 @@ SERVER_CONFIG: dict[str, str] = {
     "OLLAMA_NUM_PARALLEL": "2",
 }
 SERVER_START_TOLERANCE_S = 10.0  # 프로세스 시작과 설정 줄 시각의 허용 차이(넘으면 옛 로그)
-# 병렬 값은 모델 항목마다 둔다(`SCREENING_MODELS`의 "parallel"). 009b·014는 동시 2였다.
+# 동시 수는 모델 항목마다 둔다(`SCREENING_MODELS`의 "client_concurrency"). 009b·014는 동시 2였다.
+# 서버의 OLLAMA_NUM_PARALLEL은 모델과 관계없이 위 고정값(2)이다.
+SERVER_NUM_PARALLEL = int(SERVER_CONFIG["OLLAMA_NUM_PARALLEL"])
 THINK = False  # thinking off(David 결정 2026-12-25)
 
 # 분할: (이름, 첫 incident seed, 칸당 수). 기존 기록 범위(100,000 ~ 1,400,099)와 겹치지 않는다.
@@ -57,32 +59,30 @@ MAIN_SPLITS: tuple[tuple[str, int, int], ...] = (
 SCREENING_REPEATS = (0, 1)
 SCREENING_MODELS: tuple[dict[str, Any], ...] = (
     # 순서대로 점검한다. 앞 모델이 통과하면 확정, 실패하면 다음(설치는 그때 David 승인).
-    # 2026-12-25 사전 점검 실패(gemma4:12b nvfp4는 MLX 엔진이라 병렬 탐침 실패) 뒤 (d) 안:
-    # 같은 12B의 GGUF 태그(llama-server 엔진). 내려받기 승인 전이라 digest가 비어 있고, digest가
-    # 비어 있으면 기준 v2를 쓸 수 없다. 태그는 David 승인으로 확정한다.
+    # 12B는 MLX 엔진이 요청을 하나씩 처리하므로 동시 1로 고정한다(David 결정 2026-12-26, 계획 16절).
     {
-        "tag": "gemma4:12b-it-qat",
-        "digest": None,
+        "tag": "gemma4:12b",
+        "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
         "think": False,
-        "engine": "llamacpp",
-        "parallel": 2,
+        "engine": "mlx",
+        "client_concurrency": 1,
     },
     {
         "tag": "gemma4:26b-a4b-it-qat",
         "digest": None,
         "think": False,
         "engine": "llamacpp",
-        "parallel": 2,
+        "client_concurrency": 2,
     },
 )
-# (d)가 병렬 2로 통과하지 못하면 쓰는 (c) 안: 지금 설치된 MLX 형식을 병렬 1로 고정(실행 경로 미구현)
-FALLBACK_PARALLEL_1: dict[str, Any] = {
-    "tag": "gemma4:12b",
-    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
-    "think": False,
-    "engine": "mlx",
-    "parallel": 1,
-}
+# 내려받았지만 연구에 쓰지 않는 모델(지우지 않는다)
+NOT_USED_MODELS: tuple[dict[str, Any], ...] = (
+    {
+        "tag": "gemma4:12b-it-qat",
+        "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+        "reason": "병렬 탐침 미달(2026-12-26, ratio 1.710 > 1.68). 점검 에피소드 없음",
+    },
+)
 # 같은 seed 재현성(기술 통계, 통과 기준 아님): 선별 seed 앞 칸당 5개를 반복 0과 같은 seed로 한 번 더
 REPLAY_SPLIT = "s3_screening_replay"
 REPLAY_PER_CELL = 5

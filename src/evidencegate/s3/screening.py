@@ -5,13 +5,15 @@
     uv run python -m evidencegate.s3.screening judge --model <태그>
 
 - 기준: v1(`results/study-3/screening-criteria.json`, 2026-12-25 고정)은 그대로 보존한다. 사전 점검
-  실패(점검 데이터 없음) 뒤 모델 태그·digest·엔진·병렬 값만 바꾼 v2
+  실패(점검 데이터 없음) 뒤 모델 태그·digest·엔진·동시성·서버 실행 주체만 바꿀 수 있는 v2
   (`screening-criteria.v2.json` + `.sha256`)를 한 번만 쓴다. 기준 수치는 v1과 같다. `run`과
   `judge`는 v2가 기록된 sha256과 같을 때만 돈다.
 - `run`: 계획은 S0, `s3_screening`(seed 2,000,000 ~ 2,000,019) 반복 0·1(240 에피소드)과, 같은
   seed 재실행 `s3_screening_replay`(앞 칸당 5개, 반복 0, 30 에피소드)다. 선별 범위 밖 seed는
   거부한다. 점검(장비, Ollama 버전, 서버 실행 주체와 설정, 모델 digest, 엔진, thinking off, 병렬 값,
   기준 해시) 중 하나라도 다르면 아무것도 실행하지 않는다.
+- 동시 1 모델은 병렬 탐침 없이 `run_blocks`를 작업자 1로 돌린다. 동시 2 모델은 병렬 탐침을 통과해야
+  한다(`bench_runner.main`).
 - 판정용 값은 실행이 실제로 시작된 세션에만 남긴다: 시작 스왑은 세션 시작 기록(지문과 함께), 끝
   스왑은 같은 세션 번호의 `memory_end` 기록. 사전 점검이나 병렬 탐침에서 멈춘 시도는 아무 값도
   남기지 않는다.
@@ -36,13 +38,19 @@ from typing import Any, TextIO
 import httpx
 
 from evidencegate.analysis import REPO_ROOT
-from evidencegate.bench_runner import SessionLog, block_store
+from evidencegate.bench_runner import (
+    BenchStopped,
+    SessionLog,
+    block_store,
+    run_blocks,
+    status_line,
+)
 from evidencegate.bench_runner import main as bench_main
 from evidencegate.eval_constants import S0_SKILL_ID, TOOL_SPEC_ID
 from evidencegate.eval_data import CaseId
 from evidencegate.ids import config_id
 from evidencegate.policy import Policy
-from evidencegate.preflight import Check
+from evidencegate.preflight import Check, preflight_ok
 from evidencegate.run_plan import S0_NAME, S0_PATH, Block, plan_sha256
 from evidencegate.s3 import settings as s3s
 from evidencegate.s3.splits import split_cases
@@ -52,13 +60,14 @@ RESULTS_DIR = Path("results/study-3")
 V1_NAME = "screening-criteria.json"
 V1_SHA256 = "3118a4f26b31fe1932bdeb300661489d8122230ae2d3be9f5bc1bb15840a9011"
 CRITERIA_NAME = "screening-criteria.v2.json"
-V1_ENGINE = "mlx"  # v1의 gemma4:12b(nvfp4)가 적재된 엔진(2026-12-25 진단, 서버 로그)
+# v1 파일에 없는 값: v1의 사전 점검(2026-12-25) 때의 실제 상태(보고서 2026-12-26-01)
+V1_ENGINE = "mlx"
+V1_LAUNCHER = "Ollama app"
 CHANGE_REASON = (
-    "사전 점검 실패(2026-12-25 23:55, 병렬 탐침 ratio 1.988 > 1.68; gemma4:12b nvfp4는 MLX "
-    "엔진이라 요청을 하나씩 처리). 점검 데이터 없음(에피소드·판정 파일 0). 기준 수치는 v1 "
-    "그대로이고, 바뀌는 것은 모델 태그·digest·엔진·병렬 값뿐이다."
+    "v1 사전 점검 실패: MLX 병렬 미지원. v2 준비 중 qat 탐침 미달 → 사전 규칙에 따라 MLX·동시성 1. "
+    "점검 데이터 없음"
 )
-BENCH_WORKERS = 2  # bench_runner.main이 쓰는 동시 수(고정)
+PROBED_CONCURRENCY = 2  # bench_runner.main이 쓰는 동시 수(고정, 병렬 탐침 있음)
 
 
 def _slug(tag: str) -> str:
@@ -105,21 +114,33 @@ def criteria_v2(results_dir: Path) -> dict[str, Any]:
             f"{model['tag']}: model digest is not fixed yet (pull and record it first)"
         )
     old = v1["models_in_order"][0]
+    concurrency = model["client_concurrency"]
+    changed = {
+        "model_tag": {"v1": old["tag"], "v2": model["tag"]},
+        "model_digest": {"v1": old["digest"], "v2": model["digest"]},
+        "engine": {"v1": V1_ENGINE, "v2": model["engine"]},
+        "client_concurrency": {"v1": v1["engine"]["parallel"], "v2": concurrency},
+        "server_launcher": {"v1": V1_LAUNCHER, "v2": s3s.SERVER_LAUNCHER},
+    }
+    engine = {k: v for k, v in v1["engine"].items() if k != "parallel"}
     data = dict(v1)
     data.update(
         {
             "version": 2,
-            "decided": "2026-12-26 David (plans/study-3-plan.md section 14)",
+            "decided": "2026-12-26 David (plans/study-3-plan.md section 16)",
             "supersedes": {"file": V1_NAME, "sha256": V1_SHA256},
             "change_reason": CHANGE_REASON,
-            "changed": {
-                "model_tag": {"v1": old["tag"], "v2": model["tag"]},
-                "model_digest": {"v1": old["digest"], "v2": model["digest"]},
-                "engine": {"v1": V1_ENGINE, "v2": model["engine"]},
-                "parallel": {"v1": v1["engine"]["parallel"], "v2": model["parallel"]},
-            },
+            "changed": changed,
+            "differs_from_v1": sorted(k for k, v in changed.items() if v["v1"] != v["v2"]),
             "models_in_order": [dict(m) for m in s3s.SCREENING_MODELS],
-            "engine": {**v1["engine"], "parallel": model["parallel"], "runner": model["engine"]},
+            "not_used": [dict(m) for m in s3s.NOT_USED_MODELS],
+            "engine": {
+                **engine,
+                "runner": model["engine"],
+                "client_concurrency": concurrency,
+                "server_num_parallel": s3s.SERVER_NUM_PARALLEL,
+                "server_launcher": s3s.SERVER_LAUNCHER,
+            },
             "descriptive": {
                 "same_seed_replay": {
                     "split": s3s.REPLAY_SPLIT,
@@ -281,7 +302,10 @@ def study_checks(
     out.append(Check("model_digest", digest_ok, f"{config.get('model_digest')}"))
     out.append(Check("engine", engine == entry["engine"], f"{engine} (expected {entry['engine']})"))
     out.append(Check("think", config.get("think") is s3s.THINK, f"{config.get('think')}"))
-    want = {"client_concurrency": entry["parallel"], "server_num_parallel": entry["parallel"]}
+    want = {
+        "client_concurrency": entry["client_concurrency"],
+        "server_num_parallel": s3s.SERVER_NUM_PARALLEL,
+    }
     out.append(Check("parallel", parallel == want, f"{parallel}"))
     result = results_dir / f"screening-{_slug(tag)}.json"
     out.append(Check("result_not_written", not result.exists(), f"{result}"))
@@ -490,8 +514,12 @@ def judge(tag: str, runs_dir: Path, results_dir: Path) -> dict[str, Any]:
 def _settings(tag: str) -> Any:
     from evidencegate.ollama_policy import OllamaSettings
 
-    p = model_entry(tag)["parallel"]
-    return OllamaSettings.for_model(tag, think=s3s.THINK, concurrency=p, server_num_parallel=p)
+    return OllamaSettings.for_model(
+        tag,
+        think=s3s.THINK,
+        concurrency=model_entry(tag)["client_concurrency"],
+        server_num_parallel=s3s.SERVER_NUM_PARALLEL,
+    )
 
 
 def _connect(tag: str, url: str) -> Policy:
@@ -507,6 +535,53 @@ def _probe(tag: str, url: str) -> Any:
 
     client = httpx.Client(base_url=url)
     return probe_parallelism(client, _settings(tag), max_ratio=PARALLEL_PROBE_MAX_RATIO)
+
+
+def _run_one_at_a_time(
+    plan: Sequence[Block],
+    policy: Policy,
+    checks: Sequence[Check],
+    *,
+    root: Path,
+    runs_dir: Path,
+    session_log: str,
+    fields: dict[str, Any],
+    out: TextIO,
+    err: TextIO,
+) -> int:
+    """동시 1 실행. 출력·기록·종료 코드는 `bench_runner.main`과 같고 병렬 탐침만 없다."""
+    for c in checks:
+        print(f"preflight {'ok  ' if c.ok else 'FAIL'} {c.name}: {c.detail}", file=out)
+    if not preflight_ok(checks):
+        print("preflight failed; nothing was run", file=err)
+        SessionLog(runs_dir, session_log).write(
+            "preflight_failed", checks=[c.__dict__ for c in checks]
+        )
+        return 1
+    print("client concurrency 1: one episode at a time, no parallel probe", file=out)
+    try:
+        summary = run_blocks(
+            plan,
+            policy,
+            root=root,
+            runs_dir=runs_dir,
+            out=out,
+            workers=1,
+            session_log=session_log,
+            session_fields=fields,
+        )
+    except BenchStopped as stop:
+        print(f"stopped: {stop.reason}", file=err)
+        print(f"last record: {json.dumps(stop.last, ensure_ascii=False)}", file=err)
+        return 2
+    print(
+        f"done: {summary.blocks_run} blocks run, {summary.blocks_skipped} skipped, "
+        f"{summary.episodes_run} episodes, {summary.episodes_failed} failed, "
+        f"{summary.server_errors} server errors",
+        file=out,
+    )
+    print(status_line(plan, runs_dir, policy, session_log), file=out)
+    return 0
 
 
 def main(
@@ -547,8 +622,9 @@ def main(
                 print(f"  {name}: {c['value']} -> {'pass' if c['pass'] else 'fail'}", file=out)
             return 0
         _, criteria_sha = verified_criteria(results_dir)
-        if entry["parallel"] != BENCH_WORKERS:
-            raise ValueError(f"parallel {entry['parallel']} run path is not implemented")
+        concurrency = entry["client_concurrency"]
+        if concurrency not in (1, PROBED_CONCURRENCY):
+            raise ValueError(f"client concurrency {concurrency} has no run path")
         plan = screening_plan(root)
     except (ValueError, FileExistsError) as error:
         print(f"error: {error}", file=err)
@@ -567,17 +643,30 @@ def main(
         "session": session,
         "memory_start": memory(),
     }
-    code = bench_main(
-        ["run", "--runs-dir", str(runs_dir), "--root", str(root)],
-        policy_factory=lambda: policy,
-        preflight=lambda _: checks,
-        probe=lambda: make_probe(tag),
-        plan=plan,
-        session_log=_session_log(tag),
-        out=out,
-        err=err,
-        session_fields=fields,
-    )
+    if concurrency == 1:
+        code = _run_one_at_a_time(
+            plan,
+            policy,
+            checks,
+            root=root,
+            runs_dir=runs_dir,
+            session_log=_session_log(tag),
+            fields=fields,
+            out=out,
+            err=err,
+        )
+    else:
+        code = bench_main(
+            ["run", "--runs-dir", str(runs_dir), "--root", str(root)],
+            policy_factory=lambda: policy,
+            preflight=lambda _: checks,
+            probe=lambda: make_probe(tag),
+            plan=plan,
+            session_log=_session_log(tag),
+            out=out,
+            err=err,
+            session_fields=fields,
+        )
     # 실행이 실제로 시작된 경우(세션 시작 기록이 생긴 경우)에만 끝 스왑을 남긴다
     if len(_starts(_events(runs_dir, tag))) >= session:
         log.write("memory_end", session=session, **memory())

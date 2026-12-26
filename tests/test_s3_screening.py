@@ -8,6 +8,8 @@ import hashlib
 import io
 import json
 import shutil
+import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -21,9 +23,17 @@ from evidencegate.s3 import settings as s3s
 from evidencegate.skills import Skill
 from opsworld.agent_env import AgentEnv
 
-TAG = "gemma4:12b-it-qat"
+TAG = "gemma4:12b"
 DIGEST = "a" * 64
-MODEL = {"tag": TAG, "digest": DIGEST, "think": False, "engine": "llamacpp", "parallel": 2}
+MODEL = {
+    "tag": TAG,
+    "digest": DIGEST,
+    "think": False,
+    "engine": "mlx",
+    "client_concurrency": 1,
+}
+# 동시 2 경로(26b 항목이 쓰는 길): 병렬 탐침을 한다
+PAIRED = {**MODEL, "engine": "llamacpp", "client_concurrency": 2}
 CELLS = [
     (f, lv)
     for f in ("bad_deployment", "dependency_failure", "traffic_spike")
@@ -36,6 +46,14 @@ def _model(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(s3s, "SCREENING_MODELS", (dict(MODEL),))
 
 
+@pytest.fixture
+def paired(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """동시 2 모델 항목. `cli`에 그대로 넘긴다."""
+    monkeypatch.setattr(s3s, "SCREENING_MODELS", (dict(PAIRED),))
+    config = good_config(parallel={"client_concurrency": 2, "server_num_parallel": 2})
+    return {"policy": FakePolicy(config), "engine": "llamacpp"}
+
+
 def good_config(**changes: Any) -> dict[str, Any]:
     config: dict[str, Any] = {
         "type": "ollama",
@@ -43,7 +61,7 @@ def good_config(**changes: Any) -> dict[str, Any]:
         "model_digest": DIGEST,
         "ollama_version": s3s.OLLAMA_VERSION,
         "think": False,
-        "parallel": {"client_concurrency": 2, "server_num_parallel": 2},
+        "parallel": {"client_concurrency": 1, "server_num_parallel": 2},
         "machine": dict(s3s.MACHINE),
     }
     config.update(changes)
@@ -58,8 +76,17 @@ class FakePolicy:
     def __init__(self, config: dict[str, Any] | None = None) -> None:
         self.config = config or good_config()
 
+        self.running = self.max_running = 0
+        self.lock = threading.Lock()
+
     def run(self, env: AgentEnv, skill: Skill, alert: str, llm_seed: int) -> PolicyTrace:
+        with self.lock:
+            self.running += 1
+            self.max_running = max(self.max_running, self.running)
+        time.sleep(0.001)
         _, turn = call_tool(env, "observe_only", {"service_id": env.service_id})
+        with self.lock:
+            self.running -= 1
         return PolicyTrace((turn,), 0, StopReason.ACTION)
 
 
@@ -105,10 +132,17 @@ def cli(
     policy: FakePolicy | None = None,
     probe_ok: bool = True,
     memory: Memory | None = None,
-    engine: str = "llamacpp",
+    probes: list[str] | None = None,
+    engine: str = "mlx",
     server: dict[str, Any] | None = None,
 ) -> tuple[int, str]:
     out = io.StringIO()
+
+    def probe(tag: str) -> Probe:
+        if probes is not None:
+            probes.append(tag)
+        return Probe(probe_ok)
+
     code = sc.main(
         [
             *args,
@@ -120,7 +154,7 @@ def cli(
             str(tmp_path / "results"),
         ],
         policy_factory=lambda tag: policy or FakePolicy(),
-        probe=lambda tag: Probe(probe_ok),
+        probe=probe,
         memory=memory or Memory([0.0, 0.0]),
         engine_of=lambda tag: engine,
         server_of=lambda: server or good_server(),
@@ -164,8 +198,22 @@ def test_v2_criteria_supersede_v1_and_keep_its_rules(tmp_path: Path, results: Pa
     assert v2["version"] == 2 and v2["rules"] == v1["rules"]
     assert v2["supersedes"] == {"file": "screening-criteria.json", "sha256": sc.V1_SHA256}
     assert "사전 점검 실패" in v2["change_reason"] and "점검 데이터 없음" in v2["change_reason"]
-    assert set(v2["changed"]) == {"model_tag", "model_digest", "engine", "parallel"}
-    assert v2["changed"]["engine"] == {"v1": "mlx", "v2": "llamacpp"}
+    assert set(v2["changed"]) == {
+        "model_tag",
+        "model_digest",
+        "engine",
+        "client_concurrency",
+        "server_launcher",
+    }
+    assert v2["changed"]["client_concurrency"] == {"v1": 2, "v2": 1}
+    assert v2["changed"]["server_launcher"]["v2"] == s3s.SERVER_LAUNCHER
+    # 바뀌지 않은 항목도 같은 표에 적고, 실제로 다른 항목을 따로 밝힌다
+    assert v2["changed"]["engine"] == {"v1": "mlx", "v2": "mlx"}
+    assert v2["differs_from_v1"] == ["client_concurrency", "model_digest", "server_launcher"]
+    # 변경 항목 말고는 v1과 같다
+    same = ("rules", "repeats", "skill", "split", "judgement", "order")
+    assert {k: v2[k] for k in same} == {k: v1[k] for k in same}
+    assert v2["engine"]["think"] is False and v2["engine"]["server_num_parallel"] == 2
     assert v2["descriptive"]["same_seed_replay"]["per_cell"] == 5
     code, text = cli(tmp_path, "write-criteria")
     assert code == 1 and "already exists" in text
@@ -203,7 +251,8 @@ def test_run_accepts_only_the_v2_criteria(tmp_path: Path, results: Path) -> None
         ({"ollama_version": "0.40.26"}, "ollama_version"),
         ({"model_digest": "0" * 64}, "model_digest"),
         ({"think": True}, "think"),
-        ({"parallel": {"client_concurrency": 1, "server_num_parallel": 1}}, "parallel"),
+        ({"parallel": {"client_concurrency": 2, "server_num_parallel": 2}}, "parallel"),
+        ({"parallel": None}, "parallel"),
         ({"machine": {"hw_model": "Mac16,1", "chip": "Apple M4"}}, "machine"),
     ],
 )
@@ -218,7 +267,7 @@ def test_a_mismatched_setting_stops_the_run(
 
 def test_a_different_engine_stops_the_run(tmp_path: Path, results: Path) -> None:
     cli(tmp_path, "write-criteria")
-    code, text = cli(tmp_path, "run", "--model", TAG, engine="mlx")
+    code, text = cli(tmp_path, "run", "--model", TAG, engine="llamacpp")
     assert code == 1 and "FAIL engine" in text
 
 
@@ -313,9 +362,77 @@ def test_failed_preflight_leaves_no_values_for_judging(tmp_path: Path, results: 
     ]
 
 
-def test_failed_probe_leaves_no_values_for_judging(tmp_path: Path, results: Path) -> None:
+def test_concurrency_1_runs_one_episode_at_a_time_without_a_probe(
+    tmp_path: Path, results: Path
+) -> None:
     cli(tmp_path, "write-criteria")
-    code, _ = cli(tmp_path, "run", "--model", TAG, probe_ok=False)
+    policy = FakePolicy()
+    probes: list[str] = []
+    code, text = cli(tmp_path, "run", "--model", TAG, policy=policy, probes=probes, probe_ok=False)
+    assert code == 0, text
+    assert probes == [] and policy.max_running == 1
+    assert "client concurrency 1" in text
+    start = next(e for e in _events(tmp_path) if e["event"] == "session_start")
+    assert start["workers"] == 1
+    assert not [e for e in _events(tmp_path) if e["event"] == "probe"]
+
+
+def test_concurrency_2_still_needs_the_probe(
+    tmp_path: Path, results: Path, paired: dict[str, Any]
+) -> None:
+    cli(tmp_path, "write-criteria")
+    probes: list[str] = []
+    code, text = cli(tmp_path, "run", "--model", TAG, probes=probes, **paired)
+    assert code == 0, text
+    assert probes == [TAG]
+
+
+def test_other_concurrency_values_have_no_run_path(
+    tmp_path: Path, results: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(s3s, "SCREENING_MODELS", ({**MODEL, "client_concurrency": 3},))
+    cli(tmp_path, "write-criteria")
+    code, text = cli(tmp_path, "run", "--model", TAG)
+    assert code == 1 and "no run path" in text
+
+
+def test_an_interrupted_run_resumes_without_repeating(tmp_path: Path, results: Path) -> None:
+    class Broken(FakePolicy):
+        calls = 0
+
+        def run(self, env: AgentEnv, skill: Skill, alert: str, llm_seed: int) -> PolicyTrace:
+            self.calls += 1
+            if self.calls > 7:
+                raise KeyboardInterrupt
+            return super().run(env, skill, alert, llm_seed)
+
+    cli(tmp_path, "write-criteria")
+    with pytest.raises(KeyboardInterrupt):
+        cli(tmp_path, "run", "--model", TAG, policy=Broken())
+    code, text = cli(tmp_path, "run", "--model", TAG)
+    assert code == 0, text
+    assert "263 episodes" in text
+
+
+def test_the_fixed_model_and_the_recorded_v2_agree(monkeypatch: pytest.MonkeyPatch) -> None:
+    """저장소의 v2 파일이 실제 설정에서 만든 내용과 바이트 단위로 같다."""
+    monkeypatch.undo()
+    first = s3s.SCREENING_MODELS[0]
+    assert (first["tag"], first["engine"], first["client_concurrency"]) == ("gemma4:12b", "mlx", 1)
+    results = REPO_ROOT / "results" / "study-3"
+    data, _ = sc.verified_criteria(results)
+    assert (results / sc.CRITERIA_NAME).read_bytes() == sc._json_bytes(sc.criteria_v2(results))
+    assert data["differs_from_v1"] == ["client_concurrency", "server_launcher"]
+    assert [m["tag"] for m in data["not_used"]] == ["gemma4:12b-it-qat"]
+    settings = sc._settings("gemma4:12b")
+    assert settings.parallel == {"client_concurrency": 1, "server_num_parallel": 2}
+
+
+def test_failed_probe_leaves_no_values_for_judging(
+    tmp_path: Path, results: Path, paired: dict[str, Any]
+) -> None:
+    cli(tmp_path, "write-criteria")
+    code, _ = cli(tmp_path, "run", "--model", TAG, probe_ok=False, **paired)
     assert code == 1
     assert not [
         e for e in _events(tmp_path) if e["event"] in ("memory", "memory_end", "session_start")
@@ -323,11 +440,12 @@ def test_failed_probe_leaves_no_values_for_judging(tmp_path: Path, results: Path
 
 
 def test_a_failed_attempt_does_not_leak_into_the_next_judgement(
-    tmp_path: Path, results: Path
+    tmp_path: Path, results: Path, paired: dict[str, Any]
 ) -> None:
     cli(tmp_path, "write-criteria")
-    cli(tmp_path, "run", "--model", TAG, probe_ok=False, memory=Memory([3920.0, 7898.0]))
-    code, text = cli(tmp_path, "run", "--model", TAG, memory=Memory([100.0, 100.0]))
+    bad = Memory([3920.0, 7898.0])
+    cli(tmp_path, "run", "--model", TAG, probe_ok=False, memory=bad, **paired)
+    code, text = cli(tmp_path, "run", "--model", TAG, memory=Memory([100.0, 100.0]), **paired)
     assert code == 0, text
     code, text = cli(tmp_path, "judge", "--model", TAG)
     assert code == 0, text
@@ -348,7 +466,8 @@ def test_run_then_judge_writes_one_mechanical_result(tmp_path: Path, results: Pa
     fp = result["fingerprint"]
     assert fp["hw_model"] == "Mac15,3" and fp["ollama_version"] == "0.40.3"
     assert fp["think"] is False and fp["server_num_parallel"] == 2
-    assert fp["model_digest"] == DIGEST and fp["engine"] == "llamacpp"
+    assert fp["model_digest"] == DIGEST and fp["engine"] == "mlx"
+    assert fp["client_concurrency"] == 1
     assert fp["server"] == good_server()
     m = result["metrics"]
     assert m["episodes"] == 240

@@ -1,0 +1,110 @@
+{
+ "change_reason": "v1 사전 점검 실패: MLX 병렬 미지원. v2 준비 중 qat 탐침 미달 → 사전 규칙에 따라 MLX·동시성 1. 점검 데이터 없음",
+ "changed": {
+  "client_concurrency": {
+   "v1": 2,
+   "v2": 1
+  },
+  "engine": {
+   "v1": "mlx",
+   "v2": "mlx"
+  },
+  "model_digest": {
+   "v1": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+   "v2": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+  },
+  "model_tag": {
+   "v1": "gemma4:12b",
+   "v2": "gemma4:12b"
+  },
+  "server_launcher": {
+   "v1": "Ollama app",
+   "v2": "terminal ollama serve (app not running)"
+  }
+ },
+ "decided": "2026-12-26 David (plans/study-3-plan.md section 16)",
+ "descriptive": {
+  "same_seed_replay": {
+   "measures": [
+    "same final action",
+    "same tool call sequence"
+   ],
+   "per_cell": 5,
+   "repeat": 0,
+   "role": "descriptive only; not a pass criterion",
+   "split": "s3_screening_replay"
+  }
+ },
+ "differs_from_v1": [
+  "client_concurrency",
+  "server_launcher"
+ ],
+ "engine": {
+  "client_concurrency": 1,
+  "machine": {
+   "chip": "Apple M3",
+   "hw_model": "Mac15,3"
+  },
+  "ollama_version": "0.40.3",
+  "runner": "mlx",
+  "server_launcher": "terminal ollama serve (app not running)",
+  "server_num_parallel": 2,
+  "think": false
+ },
+ "judgement": "point estimates over both repeats; every rule must pass; bounds are inclusive (<= for maxima, >= for minima); no rule is relaxed after the result",
+ "models_in_order": [
+  {
+   "client_concurrency": 1,
+   "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+   "engine": "mlx",
+   "tag": "gemma4:12b",
+   "think": false
+  },
+  {
+   "client_concurrency": 2,
+   "digest": null,
+   "engine": "llamacpp",
+   "tag": "gemma4:26b-a4b-it-qat",
+   "think": false
+  }
+ ],
+ "not_used": [
+  {
+   "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+   "reason": "병렬 탐침 미달(2026-12-26, ratio 1.710 > 1.68). 점검 에피소드 없음",
+   "tag": "gemma4:12b-it-qat"
+  }
+ ],
+ "order": "gemma4:12b (think off) first; if it passes it is fixed. If it fails, gemma4:26b-a4b-it-qat (think off) after David approves the install and the measured memory fits; if both fail, Study 3 stops",
+ "repeats": [
+  0,
+  1
+ ],
+ "rules": {
+  "ceiling_cd": 0.85,
+  "floor_cd": 0.05,
+  "max_floor_cells": 2,
+  "max_format_error_rate": 0.02,
+  "max_mean_seconds": 30.0,
+  "max_swap_increase_mb": 0.0,
+  "min_ceiling_cells": 3,
+  "min_failure_cells": 2,
+  "min_loop_completion": 0.98,
+  "min_room_cells": 1,
+  "room_cd": 0.5
+ },
+ "skill": {
+  "name": "S0",
+  "skill_id": "bf65e569ae37"
+ },
+ "split": {
+  "first_seed": 2000000,
+  "name": "s3_screening",
+  "per_cell": 20
+ },
+ "supersedes": {
+  "file": "screening-criteria.json",
+  "sha256": "3118a4f26b31fe1932bdeb300661489d8122230ae2d3be9f5bc1bb15840a9011"
+ },
+ "version": 2
+}
