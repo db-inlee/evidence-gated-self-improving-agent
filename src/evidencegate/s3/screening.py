@@ -10,8 +10,8 @@
   `judge`는 v2가 기록된 sha256과 같을 때만 돈다.
 - `run`: 계획은 S0, `s3_screening`(seed 2,000,000 ~ 2,000,019) 반복 0·1(240 에피소드)과, 같은
   seed 재실행 `s3_screening_replay`(앞 칸당 5개, 반복 0, 30 에피소드)다. 선별 범위 밖 seed는
-  거부한다. 점검(장비, Ollama 버전, 모델 digest, 엔진, thinking off, 병렬 값, 기준 해시) 중 하나라도
-  다르면 아무것도 실행하지 않는다.
+  거부한다. 점검(장비, Ollama 버전, 서버 실행 주체와 설정, 모델 digest, 엔진, thinking off, 병렬 값,
+  기준 해시) 중 하나라도 다르면 아무것도 실행하지 않는다.
 - 판정용 값은 실행이 실제로 시작된 세션에만 남긴다: 시작 스왑은 세션 시작 기록(지문과 함께), 끝
   스왑은 같은 세션 번호의 `memory_end` 기록. 사전 점검이나 병렬 탐침에서 멈춘 시도는 아무 값도
   남기지 않는다.
@@ -23,11 +23,13 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
 from collections import defaultdict
 from collections.abc import Callable, Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -194,7 +196,73 @@ def runner_of(tag: str, url: str) -> str:
     return "missing"
 
 
-def study_checks(policy: Policy, tag: str, results_dir: Path, engine: str) -> list[Check]:
+_CONFIG_LINE = re.compile(r'^time=(\S+) .*msg="server config" env="map\[(.*)\]"')
+_PS_LINE = re.compile(r"^\s*\d+\s+(\w{3} \w{3}\s+\d+ [\d:]{8} \d{4})\s+(.*)$")
+_SERVE = re.compile(r"^(\S*/)?ollama serve\b")
+_APP = re.compile(r"^\S*Ollama\.app/Contents/MacOS/")
+
+
+def _last_config(log: Path) -> tuple[datetime | None, str]:
+    found: tuple[datetime | None, str] = (None, "")
+    if log.exists():
+        with log.open(encoding="utf-8", errors="replace") as lines:
+            for line in lines:
+                if match := _CONFIG_LINE.match(line):
+                    found = (datetime.fromisoformat(match.group(1)), match.group(2))
+    return found
+
+
+def server_record(log: Path, ps: str, home: Path) -> dict[str, Any]:
+    """실행 주체(프로세스 목록)와 서버 로그 마지막 설정 줄의 고정 항목. 지금 떠 있는 서버의 줄이
+    아니면(시작 시각이 다르면) "stale log"다."""
+    logged_at, env = _last_config(log)
+    config = {}
+    for name in s3s.SERVER_CONFIG:
+        if match := re.search(rf"(?:^| ){name}:(\S*)", env):
+            config[name] = match.group(1).replace(str(home), "~", 1)
+    processes = [m.groups() for line in ps.splitlines() if (m := _PS_LINE.match(line))]
+    serves = [started for started, command in processes if _SERVE.match(command)]
+    if any(_APP.match(command) for _, command in processes):
+        launcher = "app"
+    elif not serves:
+        launcher = "no server"
+    elif len(serves) > 1:
+        launcher = f"{len(serves)} servers"
+    else:
+        started = datetime.strptime(serves[0], "%a %b %d %H:%M:%S %Y")
+        gap = (
+            abs((logged_at.replace(tzinfo=None) - started).total_seconds())
+            if logged_at
+            else float("inf")
+        )
+        launcher = s3s.SERVER_LAUNCHER if gap <= s3s.SERVER_START_TOLERANCE_S else "stale log"
+    return {"launcher": launcher, "config": config}
+
+
+def current_server() -> dict[str, Any]:
+    ps = subprocess.run(
+        ["ps", "-axo", "pid=,lstart=,command="],
+        capture_output=True,
+        text=True,
+        errors="replace",
+        check=True,
+        env={**os.environ, "LC_ALL": "C"},
+    ).stdout
+    return server_record(s3s.SERVER_LOG, ps, Path.home())
+
+
+def server_checks(server: dict[str, Any]) -> list[Check]:
+    launcher, config = server["launcher"], server["config"]
+    diff = {k: config.get(k) for k, v in s3s.SERVER_CONFIG.items() if config.get(k) != v}
+    return [
+        Check("server_launcher", launcher == s3s.SERVER_LAUNCHER, launcher),
+        Check("server_config", not diff, f"differs: {diff}" if diff else "as fixed"),
+    ]
+
+
+def study_checks(
+    policy: Policy, tag: str, results_dir: Path, engine: str, server: dict[str, Any]
+) -> list[Check]:
     """모든 단계 시작 때 대조할 고정값. 하나라도 다르면 실행하지 않는다."""
     config = policy.config
     entry = model_entry(tag)
@@ -208,6 +276,7 @@ def study_checks(policy: Policy, tag: str, results_dir: Path, engine: str) -> li
     out.append(Check("machine", s3s.machine_ok(config.get("machine")), str(config.get("machine"))))
     version = config.get("ollama_version")
     out.append(Check("ollama_version", version == s3s.OLLAMA_VERSION, f"{version}"))
+    out.extend(server_checks(server))
     digest_ok = entry["digest"] is not None and config.get("model_digest") == entry["digest"]
     out.append(Check("model_digest", digest_ok, f"{config.get('model_digest')}"))
     out.append(Check("engine", engine == entry["engine"], f"{engine} (expected {entry['engine']})"))
@@ -241,6 +310,7 @@ def fingerprint(
     root: Path,
     criteria: str,
     engine: str,
+    server: dict[str, Any],
 ) -> dict[str, Any]:
     c = policy.config
     parallel = c.get("parallel") or {}
@@ -249,6 +319,7 @@ def fingerprint(
         "hw_model": machine.get("hw_model"),
         "chip": machine.get("chip"),
         "ollama_version": c.get("ollama_version"),
+        "server": server,
         "engine": engine,
         "client_concurrency": parallel.get("client_concurrency"),
         "server_num_parallel": parallel.get("server_num_parallel"),
@@ -445,6 +516,7 @@ def main(
     probe: Callable[[str], Any] | None = None,
     memory: Callable[[], dict[str, float]] = swap_used_mb,
     engine_of: Callable[[str], str] | None = None,
+    server_of: Callable[[], dict[str, Any]] = current_server,
     out: TextIO = sys.stdout,
     err: TextIO = sys.stderr,
 ) -> int:
@@ -487,10 +559,11 @@ def main(
     engine = (engine_of or (lambda t: runner_of(t, args.ollama_url)))(tag)
     policy = make_policy(tag)
     log = SessionLog(runs_dir, _session_log(tag))
-    checks = study_checks(policy, tag, results_dir, engine)
+    server = server_of()
+    checks = study_checks(policy, tag, results_dir, engine, server)
     session = len(_starts(_events(runs_dir, tag))) + 1
     fields = {
-        "fingerprint": fingerprint(policy, tag, plan, runs_dir, root, criteria_sha, engine),
+        "fingerprint": fingerprint(policy, tag, plan, runs_dir, root, criteria_sha, engine, server),
         "session": session,
         "memory_start": memory(),
     }

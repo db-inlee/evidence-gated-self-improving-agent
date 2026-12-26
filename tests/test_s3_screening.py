@@ -63,6 +63,15 @@ class FakePolicy:
         return PolicyTrace((turn,), 0, StopReason.ACTION)
 
 
+def good_server(**changes: Any) -> dict[str, Any]:
+    server: dict[str, Any] = {
+        "launcher": s3s.SERVER_LAUNCHER,
+        "config": dict(s3s.SERVER_CONFIG),
+    }
+    server.update(changes)
+    return server
+
+
 class Probe:
     ratio, ratios, single_s, concurrent_s, max_ratio = 1.3, (1.3,), 5.0, 6.5, 1.68
 
@@ -97,6 +106,7 @@ def cli(
     probe_ok: bool = True,
     memory: Memory | None = None,
     engine: str = "llamacpp",
+    server: dict[str, Any] | None = None,
 ) -> tuple[int, str]:
     out = io.StringIO()
     code = sc.main(
@@ -113,6 +123,7 @@ def cli(
         probe=lambda tag: Probe(probe_ok),
         memory=memory or Memory([0.0, 0.0]),
         engine_of=lambda tag: engine,
+        server_of=lambda: server or good_server(),
         out=out,
         err=out,
     )
@@ -211,6 +222,83 @@ def test_a_different_engine_stops_the_run(tmp_path: Path, results: Path) -> None
     assert code == 1 and "FAIL engine" in text
 
 
+@pytest.mark.parametrize(
+    "server, name",
+    [
+        (good_server(launcher="app"), "server_launcher"),
+        (good_server(launcher="stale log"), "server_launcher"),
+        (
+            good_server(config={**s3s.SERVER_CONFIG, "OLLAMA_NUM_PARALLEL": "1"}),
+            "server_config",
+        ),
+        (good_server(config={}), "server_config"),
+    ],
+)
+def test_a_different_server_stops_the_run(
+    tmp_path: Path, results: Path, server: dict[str, Any], name: str
+) -> None:
+    cli(tmp_path, "write-criteria")
+    code, text = cli(tmp_path, "run", "--model", TAG, server=server)
+    assert code == 1 and f"FAIL {name}" in text
+    assert not (tmp_path / "runs" / "s3_screening").exists()
+
+
+def _config_line(time: str, parallel: int, home: str = "/Users/x") -> str:
+    return (
+        f'time={time} level=INFO source=routes.go:2373 msg="server config" env="map[HTTPS_PROXY: '
+        "OLLAMA_CONTEXT_LENGTH:0 OLLAMA_FLASH_ATTENTION:false OLLAMA_HOST:http://127.0.0.1:11434 "
+        "OLLAMA_KEEP_ALIVE:5m0s OLLAMA_KV_CACHE_TYPE: OLLAMA_LOAD_TIMEOUT:5m0s "
+        f"OLLAMA_MAX_LOADED_MODELS:0 OLLAMA_MAX_QUEUE:512 OLLAMA_MODELS:{home}/.ollama/models "
+        f"OLLAMA_NUM_PARALLEL:{parallel} OLLAMA_ORIGINS:[http://localhost https://localhost] "
+        'OLLAMA_SCHED_SPREAD:false no_proxy:]"\n'
+    )
+
+
+SERVE = "  7657 Sat Dec 26 16:56:51 2026     ollama serve\n"
+CAFFEINATE = "  7659 Sat Dec 26 16:56:51 2026     caffeinate -is env A=1 ollama serve\n"
+APP = "   900 Sat Dec 26 16:00:00 2026     /Applications/Ollama.app/Contents/MacOS/Ollama\n"
+
+
+def test_server_record_reads_the_last_config_line(tmp_path: Path) -> None:
+    log = tmp_path / "serve.log"
+    log.write_text(
+        _config_line("2026-12-26T16:42:41.043+09:00", 1)
+        + _config_line("2026-12-26T16:56:51.455+09:00", 2)
+        + "Listening\n"
+    )
+    record = sc.server_record(log, SERVE + CAFFEINATE, Path("/Users/x"))
+    assert record == good_server()
+    assert "/Users/" not in json.dumps(record)  # 결과 파일에 들어가므로 홈 경로를 남기지 않는다
+
+
+@pytest.mark.parametrize(
+    "ps, launcher",
+    [
+        ("", "no server"),
+        (CAFFEINATE, "no server"),
+        (SERVE + APP, "app"),
+        (SERVE + SERVE.replace("7657", "8000"), "2 servers"),
+        (SERVE.replace("16:56:51", "17:30:00"), "stale log"),
+    ],
+)
+def test_server_record_names_an_unexpected_launcher(tmp_path: Path, ps: str, launcher: str) -> None:
+    log = tmp_path / "serve.log"
+    log.write_text(_config_line("2026-12-26T16:56:51.455+09:00", 2))
+    assert sc.server_record(log, ps, Path("/Users/x"))["launcher"] == launcher
+
+
+def test_a_command_that_only_mentions_the_app_is_not_the_app(tmp_path: Path) -> None:
+    log = tmp_path / "serve.log"
+    log.write_text(_config_line("2026-12-26T16:56:51.455+09:00", 2))
+    grep = APP.replace("/Applications", "grep /Applications")
+    assert sc.server_record(log, SERVE + grep, Path("/Users/x"))["launcher"] == s3s.SERVER_LAUNCHER
+
+
+def test_server_record_without_a_log_never_matches(tmp_path: Path) -> None:
+    record = sc.server_record(tmp_path / "none.log", SERVE, Path("/Users/x"))
+    assert record == {"launcher": "stale log", "config": {}}
+
+
 def test_unknown_models_are_refused(tmp_path: Path, results: Path) -> None:
     cli(tmp_path, "write-criteria")
     code, text = cli(tmp_path, "run", "--model", "gpt-oss:20b")
@@ -261,6 +349,7 @@ def test_run_then_judge_writes_one_mechanical_result(tmp_path: Path, results: Pa
     assert fp["hw_model"] == "Mac15,3" and fp["ollama_version"] == "0.40.3"
     assert fp["think"] is False and fp["server_num_parallel"] == 2
     assert fp["model_digest"] == DIGEST and fp["engine"] == "llamacpp"
+    assert fp["server"] == good_server()
     m = result["metrics"]
     assert m["episodes"] == 240
     assert m["cells"]["dependency_failure/L1"]["cd"] == 1.0

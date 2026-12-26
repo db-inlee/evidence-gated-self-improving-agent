@@ -20,6 +20,27 @@ from evidencegate.eval_constants import CONFIG_ID, POLICY_ID, TOOL_SPEC_ID
 MACHINE: dict[str, str] = {"hw_model": "Mac15,3", "chip": "Apple M3"}
 # 실행 엔진(David 결정 2026-12-25): 연구 종료까지 업그레이드하지 않는다. 009b·014 기록과 같다.
 OLLAMA_VERSION = "0.40.3"
+# 서버 실행 주체(David 결정 2026-12-26): 터미널 `ollama serve`. 잠자기 방지로 `caffeinate -is`
+# 아래에서 실행한다(서버 설정이 아니라 대조하지 않는다). 앱을 띄우지 않으므로 앱
+# 업데이터가 돌지 않는다.
+SERVER_LAUNCHER = "terminal ollama serve (app not running)"
+SERVER_LOG = Path.home() / ".ollama" / "logs" / "serve-s3.log"
+# 서버 로그 "server config" 줄의 고정 항목. 009b·014 기간의 앱 서버(2026-10-14 시작) 값과 같다. 홈
+# 경로는 `~`로 적는다. FLASH_ATTENTION은 설정하지 않아도 false로 찍힌다(gpt-oss의 실제 적재는
+# --flash-attn auto).
+SERVER_CONFIG: dict[str, str] = {
+    "OLLAMA_CONTEXT_LENGTH": "0",
+    "OLLAMA_FLASH_ATTENTION": "false",
+    "OLLAMA_HOST": "http://127.0.0.1:11434",
+    "OLLAMA_KEEP_ALIVE": "5m0s",
+    "OLLAMA_KV_CACHE_TYPE": "",
+    "OLLAMA_LOAD_TIMEOUT": "5m0s",
+    "OLLAMA_MAX_LOADED_MODELS": "0",
+    "OLLAMA_MAX_QUEUE": "512",
+    "OLLAMA_MODELS": "~/.ollama/models",
+    "OLLAMA_NUM_PARALLEL": "2",
+}
+SERVER_START_TOLERANCE_S = 10.0  # 프로세스 시작과 설정 줄 시각의 허용 차이(넘으면 옛 로그)
 # 병렬 값은 모델 항목마다 둔다(`SCREENING_MODELS`의 "parallel"). 009b·014는 동시 2였다.
 THINK = False  # thinking off(David 결정 2026-12-25)
 
