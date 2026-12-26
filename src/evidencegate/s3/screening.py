@@ -70,22 +70,22 @@ CHANGE_REASON = (
 PROBED_CONCURRENCY = 2  # bench_runner.main이 쓰는 동시 수(고정, 병렬 탐침 있음)
 
 
-def _slug(tag: str) -> str:
+def slug(tag: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", tag.lower()).strip("-")
 
 
-def _sha(path: Path) -> str:
+def file_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _json_bytes(data: Any) -> bytes:
+def json_bytes(data: Any) -> bytes:
     return (json.dumps(data, indent=1, sort_keys=True, ensure_ascii=False) + "\n").encode()
 
 
-def _write_once(path: Path, data: Any) -> str:
+def write_once(path: Path, data: Any) -> str:
     if path.exists():
         raise FileExistsError(f"{path} already exists; it is written once")
-    body = _json_bytes(data)
+    body = json_bytes(data)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(body)
     digest = hashlib.sha256(body).hexdigest()
@@ -100,7 +100,7 @@ def _write_once(path: Path, data: Any) -> str:
 
 def _v1(results_dir: Path) -> dict[str, Any]:
     path = results_dir / V1_NAME
-    if not path.exists() or _sha(path) != V1_SHA256:
+    if not path.exists() or file_sha256(path) != V1_SHA256:
         raise ValueError(f"criteria v1 {path} is missing or differs from {V1_SHA256}")
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return data
@@ -156,7 +156,7 @@ def criteria_v2(results_dir: Path) -> dict[str, Any]:
 
 
 def write_criteria(results_dir: Path) -> str:
-    return _write_once(results_dir / CRITERIA_NAME, criteria_v2(results_dir))
+    return write_once(results_dir / CRITERIA_NAME, criteria_v2(results_dir))
 
 
 def verified_criteria(results_dir: Path) -> tuple[dict[str, Any], str]:
@@ -165,7 +165,7 @@ def verified_criteria(results_dir: Path) -> tuple[dict[str, Any], str]:
     sha_path = path.with_name(path.name + ".sha256")
     if not path.exists() or not sha_path.exists():
         raise ValueError(f"screening criteria {path} or its .sha256 is missing; write them first")
-    digest = _sha(path)
+    digest = file_sha256(path)
     if sha_path.read_text().split()[0] != digest:
         raise ValueError(f"screening criteria {path} differs from its recorded sha256")
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
@@ -281,19 +281,12 @@ def server_checks(server: dict[str, Any]) -> list[Check]:
     ]
 
 
-def study_checks(
-    policy: Policy, tag: str, results_dir: Path, engine: str, server: dict[str, Any]
-) -> list[Check]:
-    """모든 단계 시작 때 대조할 고정값. 하나라도 다르면 실행하지 않는다."""
+def policy_checks(policy: Policy, tag: str, engine: str, server: dict[str, Any]) -> list[Check]:
+    """모든 단계 시작 때 대조할 정책·서버 고정값. 하나라도 다르면 실행하지 않는다."""
     config = policy.config
     entry = model_entry(tag)
     parallel = config.get("parallel") or {}
     out = []
-    try:
-        _, digest = verified_criteria(results_dir)
-        out.append(Check("criteria", True, f"sha256 {digest}"))
-    except ValueError as error:
-        out.append(Check("criteria", False, str(error)))
     out.append(Check("machine", s3s.machine_ok(config.get("machine")), str(config.get("machine"))))
     version = config.get("ollama_version")
     out.append(Check("ollama_version", version == s3s.OLLAMA_VERSION, f"{version}"))
@@ -307,9 +300,21 @@ def study_checks(
         "server_num_parallel": s3s.SERVER_NUM_PARALLEL,
     }
     out.append(Check("parallel", parallel == want, f"{parallel}"))
-    result = results_dir / f"screening-{_slug(tag)}.json"
-    out.append(Check("result_not_written", not result.exists(), f"{result}"))
     return out
+
+
+def study_checks(
+    policy: Policy, tag: str, results_dir: Path, engine: str, server: dict[str, Any]
+) -> list[Check]:
+    """base-rate 점검의 시작 점검: 기준 해시, 정책·서버 고정값, 결과가 아직 없음."""
+    try:
+        _, digest = verified_criteria(results_dir)
+        criteria = Check("criteria", True, f"sha256 {digest}")
+    except ValueError as error:
+        criteria = Check("criteria", False, str(error))
+    result = results_dir / f"screening-{slug(tag)}.json"
+    written = Check("result_not_written", not result.exists(), f"{result}")
+    return [criteria, *policy_checks(policy, tag, engine, server), written]
 
 
 def _code_commit(root: Path) -> str:
@@ -326,16 +331,16 @@ def _paths(policy: Policy, plan: Sequence[Block], runs_dir: Path, split: str) ->
     return sorted({str(block_store(runs_dir, policy, b).path) for b in plan if b.split == split})
 
 
-def fingerprint(
+def base_fingerprint(
     policy: Policy,
     tag: str,
     plan: Sequence[Block],
-    runs_dir: Path,
     root: Path,
     criteria: str,
     engine: str,
     server: dict[str, Any],
 ) -> dict[str, Any]:
+    """모든 단계가 함께 쓰는 지문 필드(기록 경로는 단계마다 더한다)."""
     c = policy.config
     parallel = c.get("parallel") or {}
     machine = c.get("machine") or {}
@@ -357,6 +362,21 @@ def fingerprint(
         "plan_sha256": plan_sha256(plan),
         "criteria_sha256": criteria,
         "code_commit": _code_commit(root),
+    }
+
+
+def fingerprint(
+    policy: Policy,
+    tag: str,
+    plan: Sequence[Block],
+    runs_dir: Path,
+    root: Path,
+    criteria: str,
+    engine: str,
+    server: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        **base_fingerprint(policy, tag, plan, root, criteria, engine, server),
         "store_paths": _paths(policy, plan, runs_dir, s3s.SCREENING[0]),
         "replay_store_paths": _paths(policy, plan, runs_dir, s3s.REPLAY_SPLIT),
     }
@@ -372,7 +392,7 @@ def swap_used_mb() -> dict[str, float]:
 
 
 def _session_log(tag: str) -> str:
-    return f"s3/screening-{_slug(tag)}-sessions.jsonl"
+    return f"s3/screening-{slug(tag)}-sessions.jsonl"
 
 
 def _events(runs_dir: Path, tag: str) -> list[dict[str, Any]]:
@@ -382,7 +402,7 @@ def _events(runs_dir: Path, tag: str) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
-def _starts(events: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+def session_starts(events: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     return [e for e in events if e["event"] == "session_start" and "fingerprint" in e]
 
 
@@ -470,7 +490,7 @@ def replay_stats(main: Sequence[Any], replay: Sequence[Any]) -> dict[str, Any]:
 def judge(tag: str, runs_dir: Path, results_dir: Path) -> dict[str, Any]:
     criteria, digest = verified_criteria(results_dir)
     events = _events(runs_dir, tag)
-    starts = [e for e in _starts(events) if e["fingerprint"]["criteria_sha256"] == digest]
+    starts = [e for e in session_starts(events) if e["fingerprint"]["criteria_sha256"] == digest]
     if not starts:
         raise ValueError(f"no screening session for {tag} in {runs_dir / _session_log(tag)}")
     fp = starts[-1]["fingerprint"]
@@ -502,7 +522,7 @@ def judge(tag: str, runs_dir: Path, results_dir: Path) -> dict[str, Any]:
         "pass": ok,
         "descriptive": {"same_seed_replay": replay_stats(records, replay)},
     }
-    _write_once(results_dir / f"screening-{_slug(tag)}.json", result)
+    write_once(results_dir / f"screening-{slug(tag)}.json", result)
     return result
 
 
@@ -522,7 +542,7 @@ def _settings(tag: str) -> Any:
     )
 
 
-def _connect(tag: str, url: str) -> Policy:
+def connect(tag: str, url: str) -> Policy:
     from evidencegate.machine import detect_machine
     from evidencegate.ollama_policy import OllamaPolicy
 
@@ -537,7 +557,7 @@ def _probe(tag: str, url: str) -> Any:
     return probe_parallelism(client, _settings(tag), max_ratio=PARALLEL_PROBE_MAX_RATIO)
 
 
-def _run_one_at_a_time(
+def run_one_at_a_time(
     plan: Sequence[Block],
     policy: Policy,
     checks: Sequence[Check],
@@ -630,21 +650,21 @@ def main(
         print(f"error: {error}", file=err)
         return 1
 
-    make_policy = policy_factory or (lambda t: _connect(t, args.ollama_url))
+    make_policy = policy_factory or (lambda t: connect(t, args.ollama_url))
     make_probe = probe or (lambda t: _probe(t, args.ollama_url))
     engine = (engine_of or (lambda t: runner_of(t, args.ollama_url)))(tag)
     policy = make_policy(tag)
     log = SessionLog(runs_dir, _session_log(tag))
     server = server_of()
     checks = study_checks(policy, tag, results_dir, engine, server)
-    session = len(_starts(_events(runs_dir, tag))) + 1
+    session = len(session_starts(_events(runs_dir, tag))) + 1
     fields = {
         "fingerprint": fingerprint(policy, tag, plan, runs_dir, root, criteria_sha, engine, server),
         "session": session,
         "memory_start": memory(),
     }
     if concurrency == 1:
-        code = _run_one_at_a_time(
+        code = run_one_at_a_time(
             plan,
             policy,
             checks,
@@ -668,7 +688,7 @@ def main(
             session_fields=fields,
         )
     # 실행이 실제로 시작된 경우(세션 시작 기록이 생긴 경우)에만 끝 스왑을 남긴다
-    if len(_starts(_events(runs_dir, tag))) >= session:
+    if len(session_starts(_events(runs_dir, tag))) >= session:
         log.write("memory_end", session=session, **memory())
     return code
 

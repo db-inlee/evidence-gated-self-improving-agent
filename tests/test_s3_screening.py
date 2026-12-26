@@ -165,7 +165,7 @@ def cli(
 
 
 def _events(tmp_path: Path) -> list[dict[str, Any]]:
-    path = tmp_path / "runs" / "s3" / f"screening-{sc._slug(TAG)}-sessions.jsonl"
+    path = tmp_path / "runs" / "s3" / f"screening-{sc.slug(TAG)}-sessions.jsonl"
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text().splitlines() if line]
@@ -421,7 +421,7 @@ def test_the_fixed_model_and_the_recorded_v2_agree(monkeypatch: pytest.MonkeyPat
     assert (first["tag"], first["engine"], first["client_concurrency"]) == ("gemma4:12b", "mlx", 1)
     results = REPO_ROOT / "results" / "study-3"
     data, _ = sc.verified_criteria(results)
-    assert (results / sc.CRITERIA_NAME).read_bytes() == sc._json_bytes(sc.criteria_v2(results))
+    assert (results / sc.CRITERIA_NAME).read_bytes() == sc.json_bytes(sc.criteria_v2(results))
     assert data["differs_from_v1"] == ["client_concurrency", "server_launcher"]
     assert [m["tag"] for m in data["not_used"]] == ["gemma4:12b-it-qat"]
     settings = sc._settings("gemma4:12b")
@@ -449,7 +449,7 @@ def test_a_failed_attempt_does_not_leak_into_the_next_judgement(
     assert code == 0, text
     code, text = cli(tmp_path, "judge", "--model", TAG)
     assert code == 0, text
-    result = json.loads((results / f"screening-{sc._slug(TAG)}.json").read_text())
+    result = json.loads((results / f"screening-{sc.slug(TAG)}.json").read_text())
     assert result["checks"]["B8_swap"] == {"value": 0.0, "pass": True}
 
 
@@ -459,7 +459,7 @@ def test_run_then_judge_writes_one_mechanical_result(tmp_path: Path, results: Pa
     assert code == 0, text
     code, text = cli(tmp_path, "judge", "--model", TAG)
     assert code == 0, text
-    out = results / f"screening-{sc._slug(TAG)}.json"
+    out = results / f"screening-{sc.slug(TAG)}.json"
     result = json.loads(out.read_text())
     v2 = results / "screening-criteria.v2.json"
     assert result["criteria_sha256"] == hashlib.sha256(v2.read_bytes()).hexdigest()
@@ -481,7 +481,7 @@ def test_run_then_judge_writes_one_mechanical_result(tmp_path: Path, results: Pa
     replay = result["descriptive"]["same_seed_replay"]
     assert replay["pairs"] == 30 and replay["same_action"] == 30
     assert replay["same_tool_sequence"] == 30 and "same_action" not in result["checks"]
-    digest = (results / f"screening-{sc._slug(TAG)}.json.sha256").read_text().split()[0]
+    digest = (results / f"screening-{sc.slug(TAG)}.json.sha256").read_text().split()[0]
     assert hashlib.sha256(out.read_bytes()).hexdigest() == digest
     code, text = cli(tmp_path, "judge", "--model", TAG)
     assert code == 1 and "already exists" in text

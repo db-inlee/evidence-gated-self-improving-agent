@@ -86,6 +86,13 @@ NOT_USED_MODELS: tuple[dict[str, Any], ...] = (
 # 같은 seed 재현성(기술 통계, 통과 기준 아님): 선별 seed 앞 칸당 5개를 반복 0과 같은 seed로 한 번 더
 REPLAY_SPLIT = "s3_screening_replay"
 REPLAY_PER_CELL = 5
+# 스킬 반응 확인(계획 17절): 선별·본 연구와 겹치지 않는 새 하위 범위. S0는 같은 seed로 두 번 더
+# 돌린다.
+SKILL_RESPONSE = ("s3_skill_response", 2_001_000, 10)
+SKILL_RESPONSE_RERUNS = ("s3_skill_response_rerun1", "s3_skill_response_rerun2")
+RESPONSE_PER_SIDE = 3  # 손실 쪽·이득 쪽 변형 수
+RESPONSE_MIN_MOVED = 3  # 움직인 변형의 최소 수(Ticket 010·012의 m과 같음)
+RESPONSE_MIN_MOVED_PER_SIDE = 1
 # 통과 기준(모든 칸 기준은 점추정으로 판정)
 MAX_FORMAT_ERROR_RATE = 0.02
 MIN_LOOP_COMPLETION = 0.98

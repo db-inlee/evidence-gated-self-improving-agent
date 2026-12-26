@@ -3,6 +3,7 @@
 | split | 크기 | 칸당 | 시드(칸마다 같은 범위) |
 | s3_screening | 120 | 20 | 2,000,000 ~ 2,000,019 (base-rate 점검 전용) |
 | s3_screening_replay | 30 | 5 | 2,000,000 ~ 2,000,004 (같은 seed 재실행, 기술 통계) |
+| s3_skill_response(_rerun1, _rerun2) | 60 | 10 | 2,001,000 ~ 2,001,009 (스킬 반응 확인) |
 | s3_dev_a | 60 | 10 | 3,100,000 ~ 3,100,009 |
 | s3_calibration | 420 | 70 | 3,200,000 ~ 3,200,069 |
 | s3_dev_b | 420 | 70 | 3,300,000 ~ 3,300,069 |
@@ -15,7 +16,14 @@
 """
 
 from evidencegate.eval_data import CaseId
-from evidencegate.s3.settings import MAIN_SPLITS, REPLAY_PER_CELL, REPLAY_SPLIT, SCREENING
+from evidencegate.s3.settings import (
+    MAIN_SPLITS,
+    REPLAY_PER_CELL,
+    REPLAY_SPLIT,
+    SCREENING,
+    SKILL_RESPONSE,
+    SKILL_RESPONSE_RERUNS,
+)
 from evidencegate.suites import calibration
 from evidencegate.t009 import splits as t009_splits
 from opsworld.state import Level
@@ -26,6 +34,9 @@ SPLITS: dict[str, tuple[int, int]] = {
 }
 # 같은 seed 재실행: 선별 split의 앞 칸당 5개(같은 incident seed, 반복 0이면 같은 LLM seed)
 SPLITS[REPLAY_SPLIT] = (SCREENING[1], REPLAY_PER_CELL)
+# 스킬 반응 확인: S0의 같은 seed 재실행은 split 이름만 다르다(저장 키가 겹치지 않게)
+for _name in (SKILL_RESPONSE[0], *SKILL_RESPONSE_RERUNS):
+    SPLITS[_name] = (SKILL_RESPONSE[1], SKILL_RESPONSE[2])
 
 
 def _cases(offset: int, per_cell: int) -> list[CaseId]:

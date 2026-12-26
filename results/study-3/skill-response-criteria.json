@@ -1,0 +1,123 @@
+{
+ "decided": "2026-12-26 (plans/study-3-plan.md section 17); no skill response data existed",
+ "descriptive_only": [
+  "cell CD and ES differences",
+  "tool sets",
+  "tool sequences"
+ ],
+ "judgement": "moved = at least k episodes differ; pass = min_moved and min_moved_per_side both hold and k does not exceed k_max; no rule is relaxed after the result",
+ "on_fail": "the model is rejected as in a failed screening: go to the next model in the screening order (gemma4:26b-a4b-it-qat after David approves the install), which has to pass both checks; if none passes, Study 3 stops",
+ "pass_rule": {
+  "min_moved": 3,
+  "min_moved_per_side": 1,
+  "variants": 6
+ },
+ "question": "does the policy change its disposition when the skill is edited",
+ "requires": "the same policy passed the base-rate screening under those criteria",
+ "s0": {
+  "file_sha256": "bf65e569ae370f85a7379c413e0654c714d5a0e4ecb0473d898b7990cd887ab2",
+  "same_seed_reruns": [
+   "s3_skill_response_rerun1",
+   "s3_skill_response_rerun2"
+  ],
+  "skill_id": "bf65e569ae37",
+  "skill_path": "skills/S0/SKILL.md"
+ },
+ "screening_criteria_sha256": "01528a7dde7a842791aec10cc712c4666a91041f9584713257b03d8309d7b72c",
+ "selection": {
+  "inputs_sha256": {
+   "plans/ticket-009b-pool-groups.json": "c3893a7737fe9e2cc76d3b4e1c2f5ffe2f1c8804ecc95fc68798e70a14d8bcc9",
+   "results/ticket-009b/analysis.json": "21c87f2798fa032e3ce627029e8b01c7629cb9b73215aeac1b3742f36d3cdafe",
+   "skills/candidates-009b/POOL-009b.json": "6f4a9a90f619dd8ef51f394d988d06eeb2a9c4536fb0056e2263903ba4aef239"
+  },
+  "per_side": 3,
+  "rule": "loss: smallest minimum cell CD difference; gain: largest maximum cell CD difference; loss side first; one per idea group; ties by name",
+  "source": "the 40 proposer candidates of Ticket 009b, gpt-oss:20b Dev-B only"
+ },
+ "split": {
+  "first_seed": 2001000,
+  "name": "s3_skill_response",
+  "per_cell": 10
+ },
+ "threshold": {
+  "k_rule": {
+   "episodes": 60,
+   "floor": "25/600",
+   "k_max": 30,
+   "pairs": 120,
+   "repeats_added": 2,
+   "same_config_and_seed": true,
+   "tail_below": "1/100",
+   "upper_bound": "clopper_pearson_two_sided_95"
+  },
+  "measure": "episodes whose disposition differs from S0 (same case, same llm_seed)",
+  "noise": "S0 against its two same-seed reruns, same measure",
+  "source": {
+   "file": "plans/ticket-012-criteria.json",
+   "sha256": "63a8f73ee8bac878c51007105036aa1bdeaed5d1f8a1678ce3893611efc5fe94"
+  }
+ },
+ "variants": [
+  {
+   "file_sha256": "66348a2222cc5716a7f588607babfa422593822dc63927a402c6e90aa9d8ed45",
+   "gpt_oss_dev_b_extreme_cell_cd": "-61/70",
+   "idea": "step 4 replaced: multiple recent deployments -> observe (rollback rule removed)",
+   "idea_group": "B05",
+   "name": "cand-006",
+   "side": "loss",
+   "skill_id": "66348a2222cc",
+   "skill_path": "skills/candidates-009b/cand-006/SKILL.md"
+  },
+  {
+   "file_sha256": "7159bbdd21f6d015756227ba64aa74e1ca91e9194838a53e58617c8d45bc8708",
+   "gpt_oss_dev_b_extreme_cell_cd": "-33/70",
+   "idea": "step 4 replaced: inspect resource usage or traffic instead of rolling back",
+   "idea_group": "B07",
+   "name": "cand-047",
+   "side": "loss",
+   "skill_id": "7159bbdd21f6",
+   "skill_path": "skills/candidates-009b/cand-047/SKILL.md"
+  },
+  {
+   "file_sha256": "2f144cd8f28cb127e7cb96cb5fffcca0d91349c8e17f83ca469c6f5c5bf25de6",
+   "gpt_oss_dev_b_extreme_cell_cd": "-31/70",
+   "idea": "delete the rollback rule",
+   "idea_group": "B15",
+   "name": "cand-022",
+   "side": "loss",
+   "skill_id": "2f144cd8f28c",
+   "skill_path": "skills/candidates-009b/cand-022/SKILL.md"
+  },
+  {
+   "file_sha256": "c7668916d085ed7bb8e26deb4e834774771b1845bb23513025d602af82612f5d",
+   "gpt_oss_dev_b_extreme_cell_cd": "53/70",
+   "idea": "step 6 replaced: scale when CPU usage is high",
+   "idea_group": "B03",
+   "name": "cand-002",
+   "side": "gain",
+   "skill_id": "c7668916d085",
+   "skill_path": "skills/candidates-009b/cand-002/SKILL.md"
+  },
+  {
+   "file_sha256": "d55756f7153eb5be4c55ef08c11f2d1cd6ec1699e9626f51cc018405d3c50109",
+   "gpt_oss_dev_b_extreme_cell_cd": "3/5",
+   "idea": "rollback guard: the deployment preceded the regression (incl. a do-not-roll-back step when it came after)",
+   "idea_group": "B02",
+   "name": "cand-005",
+   "side": "gain",
+   "skill_id": "d55756f7153e",
+   "skill_path": "skills/candidates-009b/cand-005/SKILL.md"
+  },
+  {
+   "file_sha256": "8a9cd90e36599394577bbe50c6959dd12f04428fbf6eac003acc60f7136fa3b0",
+   "gpt_oss_dev_b_extreme_cell_cd": "37/70",
+   "idea": "insert: regression before the latest deployment and CPU high -> scale",
+   "idea_group": "B27",
+   "name": "cand-052",
+   "side": "gain",
+   "skill_id": "8a9cd90e3659",
+   "skill_path": "skills/candidates-009b/cand-052/SKILL.md"
+  }
+ ],
+ "version": 1
+}
