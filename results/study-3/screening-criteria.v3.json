@@ -1,0 +1,129 @@
+{
+ "decided": "2026-12-26 David (plans/study-3-plan.md section 18)",
+ "descriptive": {
+  "same_seed_replay": {
+   "measures": [
+    "same final action",
+    "same tool call sequence"
+   ],
+   "per_cell": 5,
+   "repeat": 0,
+   "role": "descriptive only; not a pass criterion",
+   "split": "s3_screening_v3_replay"
+  }
+ },
+ "deviation": {
+  "cause": {
+   "result": {
+    "file": "screening-gemma4-12b.json",
+    "sha256": "71826bfe75ec1a801287aa49d9f2ef0f86b1bd15ed5f2df9f1d2f9a8a9827cd4"
+   },
+   "text": "v2 점검(2026-12-26)은 B1~B7을 통과하고 B8에서 미달했다(스왑 0 → 3,399 MB, 기준 0). MLX 러너의 메모리가 첫 요청 뒤 약 35초 만에 7.56 GiB에서 15.09 GiB로 늘어 그 뒤 일정했고, 최대 footprint 16.3 GiB가 적재 직전 여유 메모리 13.1 GiB를 넘었다. 주원인은 Ollama 메모리 증가이고, 다른 앱이 쓰던 메모리가 여유를 줄였다."
+  },
+  "limit": "재점검은 1회다. 기준 수치는 v2와 같고 B1~B8을 모두 다시 판정한다. 시작한 세션이 중단되면 이어서 돌리지 않고 미달로 본다. 미달이면 Study 3을 중단한다.",
+  "seeds": "v2의 B1~B7 결과를 이미 보았고 같은 seed 재실행이 30/30 같았으므로, 같은 seed로는 B1~B7을 새로 판정할 수 없다. 겹치지 않는 새 seed를 쓴다.",
+  "why_a_rerun": "B8은 이 장비에서 실행할 수 있는지를 보는 기준이고, Study 3의 가설(채택 게이트의 성능)이나 정책의 정답률과 무관하다. v2는 실행 환경을 정하지 않았다. 다만 재점검은 v2 결과를 본 뒤의 결정이므로 사전 등록 이탈로 기록하고, 결과를 보고할 때 v2 미달을 함께 적는다."
+ },
+ "differs_from_v2": [
+  "environment",
+  "models_in_order",
+  "on_fail",
+  "max_started_sessions",
+  "split"
+ ],
+ "engine": {
+  "client_concurrency": 1,
+  "machine": {
+   "chip": "Apple M3",
+   "hw_model": "Mac15,3"
+  },
+  "ollama_version": "0.40.3",
+  "runner": "mlx",
+  "server_launcher": "terminal ollama serve (app not running)",
+  "server_num_parallel": 2,
+  "think": false
+ },
+ "environment": {
+  "allowed_apps": [
+   "iTerm",
+   "Terminal",
+   "Ollama",
+   "Xcode"
+  ],
+  "allowed_background_agents": [
+   "Epson Data Collection Agent"
+  ],
+  "max_uptime_s": 1800.0,
+  "monitor": {
+   "fields": [
+    "runner_footprint_mb",
+    "swap_used_mb"
+   ],
+   "interval_s": 10.0,
+   "role": "descriptive only; B8 keeps the v2 measure (swap at end minus at start)"
+  },
+  "procedure": [
+   "reboot, then start within max_uptime_s of the boot",
+   "run only the terminal ollama serve (under caffeinate) and this runner",
+   "swap in use is zero at the start; memory (vm_stat) is recorded before the start",
+   "the runner footprint and swap are recorded at a fixed interval during the run"
+  ],
+  "swap_used_mb_at_start": 0.0
+ },
+ "judgement": "point estimates over both repeats; every rule must pass; bounds are inclusive (<= for maxima, >= for minima); no rule is relaxed after the result",
+ "max_started_sessions": 1,
+ "models_in_order": [
+  {
+   "client_concurrency": 1,
+   "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+   "engine": "mlx",
+   "tag": "gemma4:12b",
+   "think": false
+  }
+ ],
+ "not_used": [
+  {
+   "digest": "38044be4f923e5a55264ed7df4eaac2676651a905f735197c504045140c02bd3",
+   "reason": "병렬 탐침 미달(2026-12-26, ratio 1.710 > 1.68). 점검 에피소드 없음",
+   "tag": "gemma4:12b-it-qat"
+  },
+  {
+   "digest": null,
+   "reason": "설치·실측하지 않음(2026-12-26 David). 가중치 14.56 GiB 대 한도 16.0 GiB, gemma4:12b 러너가 실행 중 약 2배로 증가. 조기 중단은 결과에 유리한 방향이 아님",
+   "tag": "gemma4:26b-a4b-it-qat"
+  }
+ ],
+ "on_fail": "Study 3 stops; no further rerun and no other model",
+ "order": "gemma4:12b (think off) only; gemma4:26b-a4b-it-qat is not installed or measured",
+ "repeats": [
+  0,
+  1
+ ],
+ "rules": {
+  "ceiling_cd": 0.85,
+  "floor_cd": 0.05,
+  "max_floor_cells": 2,
+  "max_format_error_rate": 0.02,
+  "max_mean_seconds": 30.0,
+  "max_swap_increase_mb": 0.0,
+  "min_ceiling_cells": 3,
+  "min_failure_cells": 2,
+  "min_loop_completion": 0.98,
+  "min_room_cells": 1,
+  "room_cd": 0.5
+ },
+ "skill": {
+  "name": "S0",
+  "skill_id": "bf65e569ae37"
+ },
+ "split": {
+  "first_seed": 2002000,
+  "name": "s3_screening_v3",
+  "per_cell": 20
+ },
+ "supersedes": {
+  "file": "screening-criteria.v2.json",
+  "sha256": "01528a7dde7a842791aec10cc712c4666a91041f9584713257b03d8309d7b72c"
+ },
+ "version": 3
+}

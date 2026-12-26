@@ -13,7 +13,8 @@
   정한다. k가 상한을 넘으면 잡음이 너무 큰 것이고 불합격이다.
 - 변형 선정(`select`): 009b proposer 후보 40개의 gpt-oss Dev-B 칸별 CD 차이로만 고른다. 손실 쪽은
   칸 최솟값이 작은 순, 이득 쪽은 칸 최댓값이 큰 순, 같은 아이디어 묶음은 한 번만 쓴다.
-- 실행 전제: 같은 정책이 base-rate 점검(기준 v2)을 통과했어야 한다.
+- 실행 전제: 같은 정책이 base-rate 점검을 통과했어야 한다. 이 기준 파일은 점검 기준 v2를 가리키고,
+  v2를 대신하는 v3(수치 같음)의 결과를 받는다.
 - 결과는 한 번만 쓰고, 기준 해시와 지문을 담는다. CD 차이는 기술용이고 판정에 쓰지 않는다.
 """
 
@@ -120,14 +121,13 @@ def _variants(root: Path) -> list[dict[str, Any]]:
 
 
 def criteria(root: Path) -> dict[str, Any]:
-    _, screening = sc.verified_criteria(root / sc.RESULTS_DIR)
     split, first_seed, per_cell = s3s.SKILL_RESPONSE
     inputs = (ANALYSIS_009B, s3s.T009B.pool_path, s3s.T009B.pool_groups_path)
     return {
         "version": 1,
         "decided": "2026-12-26 (plans/study-3-plan.md section 17); no skill response data existed",
         "question": "does the policy change its disposition when the skill is edited",
-        "screening_criteria_sha256": screening,
+        "screening_criteria_sha256": sc.V2_SHA256,
         "requires": "the same policy passed the base-rate screening under those criteria",
         "split": {"name": split, "first_seed": first_seed, "per_cell": per_cell},
         "s0": {
@@ -222,13 +222,20 @@ def check_skill_files(root: Path, data: Mapping[str, Any]) -> Check:
 
 
 def check_screening(results_dir: Path, tag: str, policy: Policy, data: Mapping[str, Any]) -> Check:
-    path = results_dir / f"screening-{sc.slug(tag)}.json"
+    path = sc.result_path(results_dir, tag)
+    try:
+        _, screening = sc.verified_criteria(results_dir)
+    except ValueError as error:
+        return Check("screening_passed", False, str(error))
     if not path.exists():
         return Check("screening_passed", False, f"{path} is missing")
     result = _load(path)
-    same = result["criteria_sha256"] == data["screening_criteria_sha256"] and result["fingerprint"][
-        "config_id"
-    ] == config_id(policy)
+    # `verified_criteria`가 v3가 v2를 대신하고 수치가 같음을 확인한다
+    same = (
+        data["screening_criteria_sha256"] == sc.V2_SHA256
+        and result["criteria_sha256"] == screening
+        and result["fingerprint"]["config_id"] == config_id(policy)
+    )
     detail = f"sha256 {sc.file_sha256(path)}, pass {result['pass']}, same policy and rules {same}"
     return Check("screening_passed", bool(result["pass"]) and same, detail)
 

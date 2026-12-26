@@ -47,7 +47,8 @@ SERVER_NUM_PARALLEL = int(SERVER_CONFIG["OLLAMA_NUM_PARALLEL"])
 THINK = False  # thinking off(David 결정 2026-12-25)
 
 # 분할: (이름, 첫 incident seed, 칸당 수). 기존 기록 범위(100,000 ~ 1,400,099)와 겹치지 않는다.
-SCREENING = ("s3_screening", 2_000_000, 20)
+SCREENING = ("s3_screening", 2_000_000, 20)  # 점검 v2(2026-12-26 실행, B8 미달)
+SCREENING_V3 = ("s3_screening_v3", 2_002_000, 20)  # 재점검 v3(사전 등록 이탈, 계획 18절)
 MAIN_SPLITS: tuple[tuple[str, int, int], ...] = (
     ("s3_dev_a", 3_100_000, 10),
     ("s3_calibration", 3_200_000, 70),
@@ -83,8 +84,25 @@ NOT_USED_MODELS: tuple[dict[str, Any], ...] = (
         "reason": "병렬 탐침 미달(2026-12-26, ratio 1.710 > 1.68). 점검 에피소드 없음",
     },
 )
+# 26b는 설치·실측하지 않는다(David 결정 2026-12-26, 계획 18절). `SCREENING_MODELS`와
+# `NOT_USED_MODELS`는 기준 v2의 내용이라 그대로 두고, v3에서만 뺀다.
+NOT_USED_MODELS_V3: tuple[dict[str, Any], ...] = (
+    *NOT_USED_MODELS,
+    {
+        "tag": "gemma4:26b-a4b-it-qat",
+        "digest": None,
+        "reason": "설치·실측하지 않음(2026-12-26 David). 가중치 14.56 GiB 대 한도 16.0 GiB, "
+        "gemma4:12b 러너가 실행 중 약 2배로 증가. 조기 중단은 결과에 유리한 방향이 아님",
+    },
+)
+# 실행 환경 절차(기준 v3, 계획 18절)
+ENV_MAX_UPTIME_S = 1800.0  # "재부팅 직후"의 상한
+ENV_ALLOWED_APPS = ("iTerm", "Terminal", "Ollama", "Xcode")  # 터미널, ollama 실행 파일, git
+ENV_ALLOWED_AGENTS = ("Epson Data Collection Agent",)  # launchd가 띄우는 상주 에이전트
+MONITOR_INTERVAL_S = 10.0  # v2에서 러너가 약 35초 만에 다 늘었다
 # 같은 seed 재현성(기술 통계, 통과 기준 아님): 선별 seed 앞 칸당 5개를 반복 0과 같은 seed로 한 번 더
 REPLAY_SPLIT = "s3_screening_replay"
+REPLAY_SPLIT_V3 = "s3_screening_v3_replay"
 REPLAY_PER_CELL = 5
 # 스킬 반응 확인(계획 17절): 선별·본 연구와 겹치지 않는 새 하위 범위. S0는 같은 seed로 두 번 더
 # 돌린다.

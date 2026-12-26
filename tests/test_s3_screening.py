@@ -10,7 +10,7 @@ import json
 import shutil
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -106,6 +106,18 @@ class Probe:
         self.parallel = parallel
 
 
+def good_environment(**changes: Any) -> dict[str, Any]:
+    env: dict[str, Any] = {
+        "boot_time": "2026-12-27T09:00:00+09:00",
+        "uptime_s": 600.0,
+        "memory_mb": {"free": 12000.0, "inactive": 4000.0},
+        "other_apps": [],
+        "caffeinate": True,
+    }
+    env.update(changes)
+    return env
+
+
 class Memory:
     """호출마다 정해진 스왑 사용량을 돌려준다."""
 
@@ -118,11 +130,12 @@ class Memory:
 
 @pytest.fixture
 def results(tmp_path: Path) -> Iterator[Path]:
-    """v1 기준(저장소에 고정된 원본)을 복사해 둔 결과 폴더."""
+    """v1·v2 기준(저장소에 고정된 원본)을 복사해 둔 결과 폴더."""
     out = tmp_path / "results"
     out.mkdir()
-    for name in ("screening-criteria.json", "screening-criteria.json.sha256"):
+    for name in ("screening-criteria.json", "screening-criteria.v2.json"):
         shutil.copy(REPO_ROOT / "results" / "study-3" / name, out / name)
+        shutil.copy(REPO_ROOT / "results" / "study-3" / f"{name}.sha256", out / f"{name}.sha256")
     yield out
 
 
@@ -135,6 +148,8 @@ def cli(
     probes: list[str] | None = None,
     engine: str = "mlx",
     server: dict[str, Any] | None = None,
+    environment: dict[str, Any] | None = None,
+    sample: Callable[[], dict[str, Any]] | None = None,
 ) -> tuple[int, str]:
     out = io.StringIO()
 
@@ -158,6 +173,8 @@ def cli(
         memory=memory or Memory([0.0, 0.0]),
         engine_of=lambda tag: engine,
         server_of=lambda: server or good_server(),
+        environment_of=lambda: environment or good_environment(),
+        sample=sample or (lambda: {"runner_footprint_mb": 15000.0, "swap_used_mb": 0.0}),
         out=out,
         err=out,
     )
@@ -165,7 +182,7 @@ def cli(
 
 
 def _events(tmp_path: Path) -> list[dict[str, Any]]:
-    path = tmp_path / "runs" / "s3" / f"screening-{sc.slug(TAG)}-sessions.jsonl"
+    path = tmp_path / "runs" / "s3" / f"screening-v3-{sc.slug(TAG)}-sessions.jsonl"
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text().splitlines() if line]
@@ -175,74 +192,149 @@ def test_seeds_outside_the_screening_range_are_refused() -> None:
     with pytest.raises(ValueError, match="screening range"):
         sc.check_seeds([("bad_deployment", "L1", 3_300_000)])
     with pytest.raises(ValueError, match="screening range"):
-        sc.check_seeds([("bad_deployment", "L1", 1_999_999)])
+        sc.check_seeds([("bad_deployment", "L1", 2_000_000)])  # v2에서 이미 쓴 seed
+    with pytest.raises(ValueError, match="screening range"):
+        sc.check_seeds([("bad_deployment", "L1", 2_001_999)])
     plan = sc.screening_plan(REPO_ROOT)
     assert [(b.name, b.split, b.repeat, len(b.cases)) for b in plan] == [
-        ("S0", "s3_screening", 0, 120),
-        ("S0", "s3_screening", 1, 120),
-        ("S0", "s3_screening_replay", 0, 30),
+        ("S0", "s3_screening_v3", 0, 120),
+        ("S0", "s3_screening_v3", 1, 120),
+        ("S0", "s3_screening_v3_replay", 0, 30),
     ]
     seeds = {c[2] for b in plan for c in b.cases}
-    assert min(seeds) == 2_000_000 and max(seeds) == 2_000_019
-    assert {c[2] for c in plan[2].cases} == set(range(2_000_000, 2_000_005))
+    assert min(seeds) == 2_002_000 and max(seeds) == 2_002_019
+    assert {c[2] for c in plan[2].cases} == set(range(2_002_000, 2_002_005))
 
 
-def test_v2_criteria_supersede_v1_and_keep_its_rules(tmp_path: Path, results: Path) -> None:
+def test_v3_criteria_keep_the_v2_rules_and_add_only_the_procedure(
+    tmp_path: Path, results: Path
+) -> None:
     code, text = cli(tmp_path, "write-criteria")
     assert code == 0, text
-    v1 = json.loads((results / "screening-criteria.json").read_text())
-    path = results / "screening-criteria.v2.json"
-    v2 = json.loads(path.read_text())
-    digest = (results / "screening-criteria.v2.json.sha256").read_text().split()[0]
+    v2 = json.loads((results / "screening-criteria.v2.json").read_text())
+    path = results / "screening-criteria.v3.json"
+    v3 = json.loads(path.read_text())
+    digest = (results / "screening-criteria.v3.json.sha256").read_text().split()[0]
     assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
-    assert v2["version"] == 2 and v2["rules"] == v1["rules"]
-    assert v2["supersedes"] == {"file": "screening-criteria.json", "sha256": sc.V1_SHA256}
-    assert "사전 점검 실패" in v2["change_reason"] and "점검 데이터 없음" in v2["change_reason"]
-    assert set(v2["changed"]) == {
-        "model_tag",
-        "model_digest",
-        "engine",
-        "client_concurrency",
-        "server_launcher",
-    }
-    assert v2["changed"]["client_concurrency"] == {"v1": 2, "v2": 1}
-    assert v2["changed"]["server_launcher"]["v2"] == s3s.SERVER_LAUNCHER
-    # 바뀌지 않은 항목도 같은 표에 적고, 실제로 다른 항목을 따로 밝힌다
-    assert v2["changed"]["engine"] == {"v1": "mlx", "v2": "mlx"}
-    assert v2["differs_from_v1"] == ["client_concurrency", "model_digest", "server_launcher"]
-    # 변경 항목 말고는 v1과 같다
-    same = ("rules", "repeats", "skill", "split", "judgement", "order")
-    assert {k: v2[k] for k in same} == {k: v1[k] for k in same}
-    assert v2["engine"]["think"] is False and v2["engine"]["server_num_parallel"] == 2
-    assert v2["descriptive"]["same_seed_replay"]["per_cell"] == 5
+    assert v3["version"] == 3
+    assert v3["supersedes"] == {"file": "screening-criteria.v2.json", "sha256": sc.V2_SHA256}
+    same = ("rules", "repeats", "skill", "judgement", "engine")
+    assert {k: v3[k] for k in same} == {k: v2[k] for k in same}
+    assert v3["split"] == {"name": "s3_screening_v3", "first_seed": 2_002_000, "per_cell": 20}
+    assert v3["max_started_sessions"] == 1 and "Study 3 stops" in v3["on_fail"]
+    assert v3["environment"]["swap_used_mb_at_start"] == 0.0
+    assert set(v3["deviation"]) == {"cause", "why_a_rerun", "limit", "seeds"}
+    assert v3["deviation"]["cause"]["result"]["sha256"] == sc.V2_RESULT_SHA256
+    assert [m["tag"] for m in v3["models_in_order"]] == [TAG]
+    assert "gemma4:26b-a4b-it-qat" in [m["tag"] for m in v3["not_used"]]
     code, text = cli(tmp_path, "write-criteria")
     assert code == 1 and "already exists" in text
-    assert hashlib.sha256((results / "screening-criteria.json").read_bytes()).hexdigest() == (
-        sc.V1_SHA256
-    )
 
 
-def test_v2_needs_an_intact_v1_and_a_fixed_digest(
+def test_v3_needs_an_intact_v2_and_a_fixed_digest(
     tmp_path: Path, results: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (results / "screening-criteria.json").write_text("{}\n")
+    (results / "screening-criteria.v2.json").write_text("{}\n")
     code, text = cli(tmp_path, "write-criteria")
-    assert code == 1 and "v1" in text
-    shutil.copy(REPO_ROOT / "results/study-3/screening-criteria.json", results)
+    assert code == 1 and "v2" in text
+    shutil.copy(REPO_ROOT / "results/study-3/screening-criteria.v2.json", results)
     monkeypatch.setattr(s3s, "SCREENING_MODELS", ({**MODEL, "digest": None},))
     code, text = cli(tmp_path, "write-criteria")
     assert code == 1 and "digest" in text
 
 
-def test_run_accepts_only_the_v2_criteria(tmp_path: Path, results: Path) -> None:
-    code, text = cli(tmp_path, "run", "--model", TAG)
+def test_run_accepts_only_the_v3_criteria(tmp_path: Path, results: Path) -> None:
+    code, text = cli(tmp_path, "run", "--model", TAG)  # v2만 있다
     assert code == 1 and "criteria" in text
     cli(tmp_path, "write-criteria")
-    path = results / "screening-criteria.v2.json"
+    path = results / "screening-criteria.v3.json"
     path.write_text(path.read_text().replace("30.0", "40.0"))
     code, text = cli(tmp_path, "run", "--model", TAG)
     assert code == 1 and "criteria" in text
-    assert not (tmp_path / "runs" / "s3_screening").exists()
+    # 해시 파일까지 맞춰도 v2와 수치가 다르면 받지 않는다
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    path.with_name(path.name + ".sha256").write_text(f"{digest}  {path.name}\n")
+    code, text = cli(tmp_path, "run", "--model", TAG)
+    assert code == 1 and "rules" in text
+    assert not (tmp_path / "runs" / "s3_screening_v3").exists()
+
+
+@pytest.mark.parametrize(
+    "change, name",
+    [
+        ({"uptime_s": 1801.0}, "recent_boot"),
+        ({"uptime_s": None}, "recent_boot"),
+        ({"other_apps": ["Google Chrome"]}, "no_other_apps"),
+        ({"memory_mb": {}}, "memory_recorded"),
+    ],
+)
+def test_a_different_environment_stops_the_run(
+    tmp_path: Path, results: Path, change: dict[str, Any], name: str
+) -> None:
+    cli(tmp_path, "write-criteria")
+    code, text = cli(tmp_path, "run", "--model", TAG, environment=good_environment(**change))
+    assert code == 1 and f"FAIL {name}" in text
+    assert not (tmp_path / "runs" / "s3_screening_v3").exists()
+
+
+@pytest.mark.parametrize("swap", [0.25, float("nan")])
+def test_swap_must_be_zero_at_start(tmp_path: Path, results: Path, swap: float) -> None:
+    cli(tmp_path, "write-criteria")
+    code, text = cli(tmp_path, "run", "--model", TAG, memory=Memory([swap]))
+    assert code == 1 and "FAIL swap_zero" in text
+
+
+def test_only_one_started_session_is_allowed(tmp_path: Path, results: Path) -> None:
+    """시작 전에 거부된 시도는 세지 않는다. 시작한 실행은 중단되어도 다시 돌리지 않는다."""
+
+    class Broken(FakePolicy):
+        def run(self, env: AgentEnv, skill: Skill, alert: str, llm_seed: int) -> PolicyTrace:
+            raise KeyboardInterrupt
+
+    cli(tmp_path, "write-criteria")
+    assert cli(tmp_path, "run", "--model", TAG, memory=Memory([5.0]))[0] == 1
+    with pytest.raises(KeyboardInterrupt):
+        cli(tmp_path, "run", "--model", TAG, policy=Broken())
+    code, text = cli(tmp_path, "run", "--model", TAG)
+    assert code == 1 and "FAIL first_attempt" in text
+
+
+def test_the_run_records_the_environment_and_samples(tmp_path: Path, results: Path) -> None:
+    footprints = iter([None, 7500.0])
+
+    def sample() -> dict[str, Any]:
+        return {"runner_footprint_mb": next(footprints, 16000.0), "swap_used_mb": 0.0}
+
+    cli(tmp_path, "write-criteria")
+    code, text = cli(tmp_path, "run", "--model", TAG, sample=sample)
+    assert code == 0, text
+    start = next(e for e in _events(tmp_path) if e["event"] == "session_start")
+    assert start["environment"] == good_environment()
+    code, text = cli(tmp_path, "judge", "--model", TAG)
+    assert code == 0, text
+    result = json.loads((results / f"screening-v3-{sc.slug(TAG)}.json").read_text())
+    assert result["environment"] == {**good_environment(), "swap_used_mb": 0.0}
+    monitor = result["descriptive"]["monitor"]
+    assert monitor["samples"] >= 2 and monitor["max_runner_footprint_mb"] == 7500.0
+    assert monitor["max_swap_increase_mb"] == 0.0 and monitor["errors"] == 0
+
+
+def test_judge_needs_the_monitor_record(tmp_path: Path, results: Path) -> None:
+    cli(tmp_path, "write-criteria")
+    assert cli(tmp_path, "run", "--model", TAG)[0] == 0
+    (tmp_path / "runs" / "s3" / f"screening-v3-{sc.slug(TAG)}-monitor.jsonl").unlink()
+    code, text = cli(tmp_path, "judge", "--model", TAG)
+    assert code == 1 and "monitor" in text
+
+
+def test_a_model_outside_the_criteria_is_refused(
+    tmp_path: Path, results: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cli(tmp_path, "write-criteria")
+    second = "gemma4:26b-a4b-it-qat"
+    monkeypatch.setattr(s3s, "SCREENING_MODELS", (dict(MODEL), {**MODEL, "tag": second}))
+    code, text = cli(tmp_path, "run", "--model", second)
+    assert code == 1 and "not in the criteria" in text
 
 
 @pytest.mark.parametrize(
@@ -262,7 +354,7 @@ def test_a_mismatched_setting_stops_the_run(
     cli(tmp_path, "write-criteria")
     code, text = cli(tmp_path, "run", "--model", TAG, policy=FakePolicy(good_config(**change)))
     assert code == 1 and f"FAIL {name}" in text
-    assert not (tmp_path / "runs" / "s3_screening").exists()
+    assert not (tmp_path / "runs" / "s3_screening_v3").exists()
 
 
 def test_a_different_engine_stops_the_run(tmp_path: Path, results: Path) -> None:
@@ -289,7 +381,7 @@ def test_a_different_server_stops_the_run(
     cli(tmp_path, "write-criteria")
     code, text = cli(tmp_path, "run", "--model", TAG, server=server)
     assert code == 1 and f"FAIL {name}" in text
-    assert not (tmp_path / "runs" / "s3_screening").exists()
+    assert not (tmp_path / "runs" / "s3_screening_v3").exists()
 
 
 def _config_line(time: str, parallel: int, home: str = "/Users/x") -> str:
@@ -396,36 +488,23 @@ def test_other_concurrency_values_have_no_run_path(
     assert code == 1 and "no run path" in text
 
 
-def test_an_interrupted_run_resumes_without_repeating(tmp_path: Path, results: Path) -> None:
-    class Broken(FakePolicy):
-        calls = 0
-
-        def run(self, env: AgentEnv, skill: Skill, alert: str, llm_seed: int) -> PolicyTrace:
-            self.calls += 1
-            if self.calls > 7:
-                raise KeyboardInterrupt
-            return super().run(env, skill, alert, llm_seed)
-
-    cli(tmp_path, "write-criteria")
-    with pytest.raises(KeyboardInterrupt):
-        cli(tmp_path, "run", "--model", TAG, policy=Broken())
-    code, text = cli(tmp_path, "run", "--model", TAG)
-    assert code == 0, text
-    assert "263 episodes" in text
-
-
-def test_the_fixed_model_and_the_recorded_v2_agree(monkeypatch: pytest.MonkeyPatch) -> None:
-    """저장소의 v2 파일이 실제 설정에서 만든 내용과 바이트 단위로 같다."""
+def test_the_recorded_criteria_match_the_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """저장소의 v2·v3 파일이 실제 설정에서 만든 내용과 바이트 단위로 같다."""
     monkeypatch.undo()
     first = s3s.SCREENING_MODELS[0]
     assert (first["tag"], first["engine"], first["client_concurrency"]) == ("gemma4:12b", "mlx", 1)
     results = REPO_ROOT / "results" / "study-3"
-    data, _ = sc.verified_criteria(results)
-    assert (results / sc.CRITERIA_NAME).read_bytes() == sc.json_bytes(sc.criteria_v2(results))
-    assert data["differs_from_v1"] == ["client_concurrency", "server_launcher"]
-    assert [m["tag"] for m in data["not_used"]] == ["gemma4:12b-it-qat"]
+    assert (results / sc.V2_NAME).read_bytes() == sc.json_bytes(sc.criteria_v2(results))
+    assert (results / sc.CRITERIA_NAME).read_bytes() == sc.json_bytes(sc.criteria_v3(results))
+    sc.verified_criteria(results)
     settings = sc._settings("gemma4:12b")
     assert settings.parallel == {"client_concurrency": 1, "server_num_parallel": 2}
+
+
+def test_the_failed_v2_result_is_kept() -> None:
+    path = REPO_ROOT / "results" / "study-3" / "screening-gemma4-12b.json"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == sc.V2_RESULT_SHA256
+    assert json.loads(path.read_text())["pass"] is False
 
 
 def test_failed_probe_leaves_no_values_for_judging(
@@ -445,11 +524,11 @@ def test_a_failed_attempt_does_not_leak_into_the_next_judgement(
     cli(tmp_path, "write-criteria")
     bad = Memory([3920.0, 7898.0])
     cli(tmp_path, "run", "--model", TAG, probe_ok=False, memory=bad, **paired)
-    code, text = cli(tmp_path, "run", "--model", TAG, memory=Memory([100.0, 100.0]), **paired)
+    code, text = cli(tmp_path, "run", "--model", TAG, memory=Memory([0.0, 0.0]), **paired)
     assert code == 0, text
     code, text = cli(tmp_path, "judge", "--model", TAG)
     assert code == 0, text
-    result = json.loads((results / f"screening-{sc.slug(TAG)}.json").read_text())
+    result = json.loads((results / f"screening-v3-{sc.slug(TAG)}.json").read_text())
     assert result["checks"]["B8_swap"] == {"value": 0.0, "pass": True}
 
 
@@ -459,10 +538,10 @@ def test_run_then_judge_writes_one_mechanical_result(tmp_path: Path, results: Pa
     assert code == 0, text
     code, text = cli(tmp_path, "judge", "--model", TAG)
     assert code == 0, text
-    out = results / f"screening-{sc.slug(TAG)}.json"
+    out = results / f"screening-v3-{sc.slug(TAG)}.json"
     result = json.loads(out.read_text())
-    v2 = results / "screening-criteria.v2.json"
-    assert result["criteria_sha256"] == hashlib.sha256(v2.read_bytes()).hexdigest()
+    v3 = results / "screening-criteria.v3.json"
+    assert result["criteria_sha256"] == hashlib.sha256(v3.read_bytes()).hexdigest()
     fp = result["fingerprint"]
     assert fp["hw_model"] == "Mac15,3" and fp["ollama_version"] == "0.40.3"
     assert fp["think"] is False and fp["server_num_parallel"] == 2
@@ -481,7 +560,7 @@ def test_run_then_judge_writes_one_mechanical_result(tmp_path: Path, results: Pa
     replay = result["descriptive"]["same_seed_replay"]
     assert replay["pairs"] == 30 and replay["same_action"] == 30
     assert replay["same_tool_sequence"] == 30 and "same_action" not in result["checks"]
-    digest = (results / f"screening-{sc.slug(TAG)}.json.sha256").read_text().split()[0]
+    digest = (results / f"screening-v3-{sc.slug(TAG)}.json.sha256").read_text().split()[0]
     assert hashlib.sha256(out.read_bytes()).hexdigest() == digest
     code, text = cli(tmp_path, "judge", "--model", TAG)
     assert code == 1 and "already exists" in text

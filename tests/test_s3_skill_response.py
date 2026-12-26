@@ -69,7 +69,7 @@ def results(tmp_path: Path) -> Path:
     """기준 파일들과, 통과한 base-rate 점검 결과(가짜)를 둔 결과 폴더."""
     out = tmp_path / "results"
     out.mkdir()
-    for name in ("screening-criteria.json", sc.CRITERIA_NAME, sr.CRITERIA_NAME):
+    for name in ("screening-criteria.json", sc.V2_NAME, sc.CRITERIA_NAME, sr.CRITERIA_NAME):
         shutil.copy(RESULTS / name, out / name)
         shutil.copy(RESULTS / f"{name}.sha256", out / f"{name}.sha256")
     write_screening(out)
@@ -85,7 +85,7 @@ def write_screening(out: Path, **changes: Any) -> None:
         "fingerprint": {"config_id": config_id(FakePolicy())},
         **changes,
     }
-    (out / f"screening-{sc.slug(TAG)}.json").write_text(json.dumps(result))
+    (sc.result_path(out, TAG)).write_text(json.dumps(result))
 
 
 def cli(
@@ -142,7 +142,7 @@ def test_the_recorded_criteria_come_from_the_fixed_rule() -> None:
     data, _ = sr.verified_criteria(RESULTS)
     assert (RESULTS / sr.CRITERIA_NAME).read_bytes() == sc.json_bytes(sr.criteria(REPO_ROOT))
     assert data["pass_rule"] == {"min_moved": 3, "min_moved_per_side": 1, "variants": 6}
-    assert data["screening_criteria_sha256"] == sc.verified_criteria(RESULTS)[1]
+    assert data["screening_criteria_sha256"] == sc.V2_SHA256
 
 
 def test_variants_are_three_per_side_from_distinct_idea_groups_with_pinned_files() -> None:
@@ -242,9 +242,9 @@ def test_run_needs_a_passed_screening_of_the_same_policy(tmp_path: Path, results
     refused(tmp_path, "FAIL screening_passed")
     write_screening(results, fingerprint={"config_id": "other"})
     refused(tmp_path, "FAIL screening_passed")
-    write_screening(results, criteria_sha256="0" * 64)
+    write_screening(results, criteria_sha256=sc.V2_SHA256)  # v2 결과(미달)는 v3가 대신한다
     refused(tmp_path, "FAIL screening_passed")
-    (results / f"screening-{sc.slug(TAG)}.json").unlink()
+    sc.result_path(results, TAG).unlink()
     refused(tmp_path, "FAIL screening_passed")
 
 

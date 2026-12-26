@@ -1,22 +1,25 @@
 """Study 3 base-rate 점검(계획 `plans/study-3-plan.md` 2·3·11절). S0만 실행한다(proposer 호출 없음).
 
-    uv run python -m evidencegate.s3.screening write-criteria       # 실행 전 기준 v2 고정(한 번만)
+    uv run python -m evidencegate.s3.screening write-criteria       # 실행 전 기준 v3 고정(한 번만)
     uv run python -m evidencegate.s3.screening run --model <태그>
     uv run python -m evidencegate.s3.screening judge --model <태그>
 
-- 기준: v1(`results/study-3/screening-criteria.json`, 2026-12-25 고정)은 그대로 보존한다. 사전 점검
-  실패(점검 데이터 없음) 뒤 모델 태그·digest·엔진·동시성·서버 실행 주체만 바꿀 수 있는 v2
-  (`screening-criteria.v2.json` + `.sha256`)를 한 번만 쓴다. 기준 수치는 v1과 같다. `run`과
-  `judge`는 v2가 기록된 sha256과 같을 때만 돈다.
-- `run`: 계획은 S0, `s3_screening`(seed 2,000,000 ~ 2,000,019) 반복 0·1(240 에피소드)과, 같은
-  seed 재실행 `s3_screening_replay`(앞 칸당 5개, 반복 0, 30 에피소드)다. 선별 범위 밖 seed는
+- 기준: v1과 v2(`screening-criteria.json`, `screening-criteria.v2.json`)는 그대로 보존한다. v2
+  점검은 2026-12-26에 B8 미달로 끝났다. v3(`screening-criteria.v3.json` + `.sha256`)는 사전 등록
+  이탈로 한 번만 하는 재점검의 기준이다. 기준 수치는 v2와 같고, 실행 환경 절차(`s3.environment`)와
+  새 seed만 더한다. `run`과 `judge`는 v3가 기록된 sha256과 같고 수치가 v2와 같을 때만 돈다.
+- `run`: 계획은 S0, `s3_screening_v3`(seed 2,002,000 ~ 2,002,019) 반복 0·1(240 에피소드)과, 같은
+  seed 재실행 `s3_screening_v3_replay`(앞 칸당 5개, 반복 0, 30 에피소드)다. 선별 범위 밖 seed는
   거부한다. 점검(장비, Ollama 버전, 서버 실행 주체와 설정, 모델 digest, 엔진, thinking off, 병렬 값,
-  기준 해시) 중 하나라도 다르면 아무것도 실행하지 않는다.
+  기준 해시, 실행 환경 절차) 중 하나라도 다르면 아무것도 실행하지 않는다.
+- 재점검은 한 번이다. v3 세션이 한 번이라도 시작되었으면 다시 시작하지 않는다(중단도 1회로 센다).
 - 동시 1 모델은 병렬 탐침 없이 `run_blocks`를 작업자 1로 돌린다. 동시 2 모델은 병렬 탐침을 통과해야
   한다(`bench_runner.main`).
 - 판정용 값은 실행이 실제로 시작된 세션에만 남긴다: 시작 스왑은 세션 시작 기록(지문과 함께), 끝
   스왑은 같은 세션 번호의 `memory_end` 기록. 사전 점검이나 병렬 탐침에서 멈춘 시도는 아무 값도
   남기지 않는다.
+- 실행 중 러너 footprint와 스왑의 주기 기록은 `runs/s3/screening-v3-<모델>-monitor.jsonl`에 두고,
+  요약만 결과에 적는다. B8은 v2와 같이 (끝 - 시작) 스왑으로 판정한다.
 - `judge`: 칸별 CD·ES, 형식 오류율, 루프 완료율, 평균 시간, 스왑 증가로 기준을 점추정값으로
   기계적으로 판정한다. 같은 seed 재실행의 최종 행동·도구 호출 순서 일치율은 기술 통계로만 적는다.
   결과는 한 번만 쓰고(덮어쓰기 거부), 기준 해시와 지문을 담는다.
@@ -32,6 +35,7 @@ import sys
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -52,6 +56,7 @@ from evidencegate.ids import config_id
 from evidencegate.policy import Policy
 from evidencegate.preflight import Check, preflight_ok
 from evidencegate.run_plan import S0_NAME, S0_PATH, Block, plan_sha256
+from evidencegate.s3 import environment as s3env
 from evidencegate.s3 import settings as s3s
 from evidencegate.s3.splits import split_cases
 from evidencegate.store import EpisodeStore
@@ -59,7 +64,11 @@ from evidencegate.store import EpisodeStore
 RESULTS_DIR = Path("results/study-3")
 V1_NAME = "screening-criteria.json"
 V1_SHA256 = "3118a4f26b31fe1932bdeb300661489d8122230ae2d3be9f5bc1bb15840a9011"
-CRITERIA_NAME = "screening-criteria.v2.json"
+V2_NAME = "screening-criteria.v2.json"
+V2_SHA256 = "01528a7dde7a842791aec10cc712c4666a91041f9584713257b03d8309d7b72c"
+V2_RESULT_NAME = "screening-gemma4-12b.json"  # v2 점검 결과(미달, 보존)
+V2_RESULT_SHA256 = "71826bfe75ec1a801287aa49d9f2ef0f86b1bd15ed5f2df9f1d2f9a8a9827cd4"
+CRITERIA_NAME = "screening-criteria.v3.json"
 # v1 파일에 없는 값: v1의 사전 점검(2026-12-25) 때의 실제 상태(보고서 2026-12-26-01)
 V1_ENGINE = "mlx"
 V1_LAUNCHER = "Ollama app"
@@ -98,21 +107,26 @@ def write_once(path: Path, data: Any) -> str:
 # ---------------------------------------------------------------------------
 
 
-def _v1(results_dir: Path) -> dict[str, Any]:
-    path = results_dir / V1_NAME
-    if not path.exists() or file_sha256(path) != V1_SHA256:
-        raise ValueError(f"criteria v1 {path} is missing or differs from {V1_SHA256}")
+def _fixed(results_dir: Path, name: str, sha256: str) -> dict[str, Any]:
+    path = results_dir / name
+    if not path.exists() or file_sha256(path) != sha256:
+        raise ValueError(f"criteria {path} is missing or differs from {sha256}")
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return data
 
 
-def criteria_v2(results_dir: Path) -> dict[str, Any]:
-    v1 = _v1(results_dir)
+def _first_model() -> dict[str, Any]:
     model = dict(s3s.SCREENING_MODELS[0])
     if model["digest"] is None:
         raise ValueError(
             f"{model['tag']}: model digest is not fixed yet (pull and record it first)"
         )
+    return model
+
+
+def criteria_v2(results_dir: Path) -> dict[str, Any]:
+    v1 = _fixed(results_dir, V1_NAME, V1_SHA256)
+    model = _first_model()
     old = v1["models_in_order"][0]
     concurrency = model["client_concurrency"]
     changed = {
@@ -155,12 +169,78 @@ def criteria_v2(results_dir: Path) -> dict[str, Any]:
     return data
 
 
+def _deviation() -> dict[str, Any]:
+    return {
+        "cause": {
+            "result": {"file": V2_RESULT_NAME, "sha256": V2_RESULT_SHA256},
+            "text": "v2 점검(2026-12-26)은 B1~B7을 통과하고 B8에서 미달했다(스왑 0 → 3,399 MB, "
+            "기준 0). MLX 러너의 메모리가 첫 요청 뒤 약 35초 만에 7.56 GiB에서 15.09 GiB로 늘어 "
+            "그 뒤 일정했고, 최대 footprint 16.3 GiB가 적재 직전 여유 메모리 13.1 GiB를 넘었다. "
+            "주원인은 Ollama 메모리 증가이고, 다른 앱이 쓰던 메모리가 여유를 줄였다.",
+        },
+        "why_a_rerun": "B8은 이 장비에서 실행할 수 있는지를 보는 기준이고, Study 3의 가설(채택 "
+        "게이트의 성능)이나 정책의 정답률과 무관하다. v2는 실행 환경을 정하지 않았다. 다만 "
+        "재점검은 v2 결과를 본 뒤의 결정이므로 사전 등록 이탈로 기록하고, 결과를 보고할 때 v2 "
+        "미달을 함께 적는다.",
+        "limit": "재점검은 1회다. 기준 수치는 v2와 같고 B1~B8을 모두 다시 판정한다. 시작한 세션이 "
+        "중단되면 이어서 돌리지 않고 미달로 본다. 미달이면 Study 3을 중단한다.",
+        "seeds": "v2의 B1~B7 결과를 이미 보았고 같은 seed 재실행이 30/30 같았으므로, 같은 seed로는 "
+        "B1~B7을 새로 판정할 수 없다. 겹치지 않는 새 seed를 쓴다.",
+    }
+
+
+def criteria_v3(results_dir: Path) -> dict[str, Any]:
+    """v2의 수치에 실행 환경 절차, 새 seed, 재점검 1회 제한만 더한다."""
+    v2 = _fixed(results_dir, V2_NAME, V2_SHA256)
+    dropped = ("changed", "differs_from_v1", "change_reason")
+    name, first_seed, per_cell = s3s.SCREENING_V3
+    replay = {**v2["descriptive"]["same_seed_replay"], "split": s3s.REPLAY_SPLIT_V3}
+    return {
+        **{k: v for k, v in v2.items() if k not in dropped},
+        "version": 3,
+        "decided": "2026-12-26 David (plans/study-3-plan.md section 18)",
+        "supersedes": {"file": V2_NAME, "sha256": V2_SHA256},
+        "differs_from_v2": [
+            "environment",
+            "models_in_order",
+            "on_fail",
+            "max_started_sessions",
+            "split",
+        ],
+        "deviation": _deviation(),
+        "split": {"name": name, "first_seed": first_seed, "per_cell": per_cell},
+        "max_started_sessions": 1,
+        "on_fail": "Study 3 stops; no further rerun and no other model",
+        "order": "gemma4:12b (think off) only; gemma4:26b-a4b-it-qat is not installed or measured",
+        "models_in_order": [_first_model()],
+        "not_used": [dict(m) for m in s3s.NOT_USED_MODELS_V3],
+        "environment": {
+            "procedure": [
+                "reboot, then start within max_uptime_s of the boot",
+                "run only the terminal ollama serve (under caffeinate) and this runner",
+                "swap in use is zero at the start; memory (vm_stat) is recorded before the start",
+                "the runner footprint and swap are recorded at a fixed interval during the run",
+            ],
+            "max_uptime_s": s3s.ENV_MAX_UPTIME_S,
+            "swap_used_mb_at_start": 0.0,
+            "allowed_apps": list(s3s.ENV_ALLOWED_APPS),
+            "allowed_background_agents": list(s3s.ENV_ALLOWED_AGENTS),
+            "monitor": {
+                "interval_s": s3s.MONITOR_INTERVAL_S,
+                "fields": ["runner_footprint_mb", "swap_used_mb"],
+                "role": "descriptive only; B8 keeps the v2 measure (swap at end minus at start)",
+            },
+        },
+        "descriptive": {**v2["descriptive"], "same_seed_replay": replay},
+    }
+
+
 def write_criteria(results_dir: Path) -> str:
-    return write_once(results_dir / CRITERIA_NAME, criteria_v2(results_dir))
+    return write_once(results_dir / CRITERIA_NAME, criteria_v3(results_dir))
 
 
 def verified_criteria(results_dir: Path) -> tuple[dict[str, Any], str]:
-    """기준 v2만 받는다(v1은 보존만, 실행에 쓰지 않는다)."""
+    """기준 v3만 받는다(v1·v2는 보존만, 실행에 쓰지 않는다)."""
     path = results_dir / CRITERIA_NAME
     sha_path = path.with_name(path.name + ".sha256")
     if not path.exists() or not sha_path.exists():
@@ -169,8 +249,10 @@ def verified_criteria(results_dir: Path) -> tuple[dict[str, Any], str]:
     if sha_path.read_text().split()[0] != digest:
         raise ValueError(f"screening criteria {path} differs from its recorded sha256")
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("version") != 2 or data.get("supersedes", {}).get("sha256") != V1_SHA256:
-        raise ValueError(f"screening criteria {path} is not the v2 that supersedes v1")
+    if data.get("version") != 3 or data.get("supersedes", {}).get("sha256") != V2_SHA256:
+        raise ValueError(f"screening criteria {path} is not the v3 that supersedes v2")
+    if data["rules"] != _fixed(results_dir, V2_NAME, V2_SHA256)["rules"]:
+        raise ValueError(f"screening criteria {path} has rules that differ from v2")
     return data, digest
 
 
@@ -180,23 +262,23 @@ def verified_criteria(results_dir: Path) -> tuple[dict[str, Any], str]:
 
 
 def check_seeds(cases: Sequence[CaseId]) -> None:
-    _, offset, per_cell = s3s.SCREENING
+    _, offset, per_cell = s3s.SCREENING_V3
     bad = [c for c in cases if not offset <= c[2] < offset + per_cell]
     if bad:
         raise ValueError(f"seeds outside the screening range: {bad[:3]}")
 
 
 def screening_plan(root: Path) -> tuple[Block, ...]:
-    name = s3s.SCREENING[0]
+    name = s3s.SCREENING_V3[0]
     cases = tuple(split_cases(name))
-    replay = tuple(split_cases(s3s.REPLAY_SPLIT))
+    replay = tuple(split_cases(s3s.REPLAY_SPLIT_V3))
     check_seeds(cases + replay)
     blocks = [
         Block(i, S0_NAME, "s0", S0_SKILL_ID, S0_PATH, name, repeat, cases)
         for i, repeat in enumerate(s3s.SCREENING_REPEATS)
     ]
     blocks.append(
-        Block(len(blocks), S0_NAME, "s0", S0_SKILL_ID, S0_PATH, s3s.REPLAY_SPLIT, 0, replay)
+        Block(len(blocks), S0_NAME, "s0", S0_SKILL_ID, S0_PATH, s3s.REPLAY_SPLIT_V3, 0, replay)
     )
     return tuple(blocks)
 
@@ -304,17 +386,29 @@ def policy_checks(policy: Policy, tag: str, engine: str, server: dict[str, Any])
 
 
 def study_checks(
-    policy: Policy, tag: str, results_dir: Path, engine: str, server: dict[str, Any]
+    policy: Policy,
+    tag: str,
+    results_dir: Path,
+    engine: str,
+    server: dict[str, Any],
+    environment: dict[str, Any],
+    swap_mb: float,
+    started: int,
 ) -> list[Check]:
-    """base-rate 점검의 시작 점검: 기준 해시, 정책·서버 고정값, 결과가 아직 없음."""
+    """base-rate 점검의 시작 점검: 기준 해시, 정책·서버 고정값, 실행 환경, 첫 시도, 결과 없음."""
     try:
         _, digest = verified_criteria(results_dir)
         criteria = Check("criteria", True, f"sha256 {digest}")
     except ValueError as error:
         criteria = Check("criteria", False, str(error))
-    result = results_dir / f"screening-{slug(tag)}.json"
-    written = Check("result_not_written", not result.exists(), f"{result}")
-    return [criteria, *policy_checks(policy, tag, engine, server), written]
+    result = result_path(results_dir, tag)
+    return [
+        criteria,
+        *policy_checks(policy, tag, engine, server),
+        *s3env.environment_checks(environment, swap_mb),
+        Check("first_attempt", started == 0, f"{started} started session(s); one is allowed"),
+        Check("result_not_written", not result.exists(), f"{result}"),
+    ]
 
 
 def _code_commit(root: Path) -> str:
@@ -377,26 +471,25 @@ def fingerprint(
 ) -> dict[str, Any]:
     return {
         **base_fingerprint(policy, tag, plan, root, criteria, engine, server),
-        "store_paths": _paths(policy, plan, runs_dir, s3s.SCREENING[0]),
-        "replay_store_paths": _paths(policy, plan, runs_dir, s3s.REPLAY_SPLIT),
+        "store_paths": _paths(policy, plan, runs_dir, s3s.SCREENING_V3[0]),
+        "replay_store_paths": _paths(policy, plan, runs_dir, s3s.REPLAY_SPLIT_V3),
     }
 
 
-def swap_used_mb() -> dict[str, float]:
-    """`sysctl vm.swapusage`의 used(MB)."""
-    text = subprocess.run(
-        ["sysctl", "-n", "vm.swapusage"], capture_output=True, text=True, check=True
-    ).stdout
-    match = re.search(r"used = ([0-9.]+)M", text)
-    return {"swap_used_mb": float(match.group(1)) if match else float("nan")}
+def result_path(results_dir: Path, tag: str) -> Path:
+    """v3 결과. v2 결과(`screening-<모델>.json`)와 이름이 다르다."""
+    return results_dir / f"screening-v3-{slug(tag)}.json"
 
 
 def _session_log(tag: str) -> str:
-    return f"s3/screening-{slug(tag)}-sessions.jsonl"
+    return f"s3/screening-v3-{slug(tag)}-sessions.jsonl"
 
 
-def _events(runs_dir: Path, tag: str) -> list[dict[str, Any]]:
-    path = runs_dir / _session_log(tag)
+def _monitor_log(tag: str) -> str:
+    return f"s3/screening-v3-{slug(tag)}-monitor.jsonl"
+
+
+def _events(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
@@ -487,13 +580,42 @@ def replay_stats(main: Sequence[Any], replay: Sequence[Any]) -> dict[str, Any]:
     }
 
 
+def monitor_stats(events: Sequence[dict[str, Any]], start: dict[str, Any]) -> dict[str, Any]:
+    """실행이 시작된 뒤의 주기 기록 요약(기술 통계)."""
+    since = datetime.fromisoformat(start["time"])
+    rows = [
+        e
+        for e in events
+        if e["session"] == start["session"] and datetime.fromisoformat(e["time"]) >= since
+    ]
+    samples = [e for e in rows if e["event"] == "sample"]
+    if not samples:
+        raise ValueError("no monitor samples for the screening session")
+    footprints = [e["runner_footprint_mb"] for e in samples if e["runner_footprint_mb"] is not None]
+    times = [datetime.fromisoformat(e["time"]) for e in samples]
+    gaps = [(b - a).total_seconds() for a, b in pairwise(times)]
+    swap_start = start["memory_start"]["swap_used_mb"]
+    return {
+        "samples": len(samples),
+        "errors": len(rows) - len(samples),
+        "max_gap_s": max(gaps, default=None),
+        "max_runner_footprint_mb": max(footprints, default=None),
+        "max_swap_increase_mb": max(e["swap_used_mb"] for e in samples) - swap_start,
+    }
+
+
 def judge(tag: str, runs_dir: Path, results_dir: Path) -> dict[str, Any]:
     criteria, digest = verified_criteria(results_dir)
-    events = _events(runs_dir, tag)
+    events = _events(runs_dir / _session_log(tag))
     starts = [e for e in session_starts(events) if e["fingerprint"]["criteria_sha256"] == digest]
     if not starts:
         raise ValueError(f"no screening session for {tag} in {runs_dir / _session_log(tag)}")
+    if len(starts) > 1:
+        raise ValueError(f"{len(starts)} started sessions; the criteria allow one")
     fp = starts[-1]["fingerprint"]
+    memory_start = starts[-1]["memory_start"]
+    environment = {**starts[-1]["environment"], **memory_start}
+    monitor = monitor_stats(_events(runs_dir / _monitor_log(tag)), starts[-1])
     repeats = set(s3s.SCREENING_REPEATS)
 
     def load(paths: Sequence[str], keep: Callable[[Any], bool]) -> list[Any]:
@@ -502,9 +624,9 @@ def judge(tag: str, runs_dir: Path, results_dir: Path) -> dict[str, Any]:
     records = load(fp["store_paths"], lambda r: r.key.repeat in repeats)
     replay = load(fp["replay_store_paths"], lambda r: r.key.repeat == 0)
     check_seeds([(r.key.family, r.key.level, r.key.incident_seed) for r in records + replay])
-    expected = len(split_cases(s3s.SCREENING[0])) * len(repeats)
+    expected = len(split_cases(s3s.SCREENING_V3[0])) * len(repeats)
     if len(records) != expected:
-        raise ValueError(f"incomplete run: {len(records)} of {expected} episodes")
+        raise ValueError(f"incomplete run (a fail): {len(records)} of {expected} episodes")
     # 스왑 증가: 실행이 시작된 세션마다 (끝 - 시작) 중 가장 큰 값. 끝 기록이 없는 세션은 무한대.
     ends = {e["session"]: e["swap_used_mb"] for e in events if e["event"] == "memory_end"}
     increases = [
@@ -520,9 +642,10 @@ def judge(tag: str, runs_dir: Path, results_dir: Path) -> dict[str, Any]:
         "metrics": m,
         "checks": checks,
         "pass": ok,
-        "descriptive": {"same_seed_replay": replay_stats(records, replay)},
+        "environment": environment,
+        "descriptive": {"same_seed_replay": replay_stats(records, replay), "monitor": monitor},
     }
-    write_once(results_dir / f"screening-{slug(tag)}.json", result)
+    write_once(result_path(results_dir, tag), result)
     return result
 
 
@@ -609,9 +732,11 @@ def main(
     *,
     policy_factory: Callable[[str], Policy] | None = None,
     probe: Callable[[str], Any] | None = None,
-    memory: Callable[[], dict[str, float]] = swap_used_mb,
+    memory: Callable[[], dict[str, float]] = s3env.swap_used_mb,
     engine_of: Callable[[str], str] | None = None,
     server_of: Callable[[], dict[str, Any]] = current_server,
+    environment_of: Callable[[], dict[str, Any]] = s3env.current_environment,
+    sample: Callable[[], dict[str, Any]] = s3env.current_sample,
     out: TextIO = sys.stdout,
     err: TextIO = sys.stderr,
 ) -> int:
@@ -641,7 +766,9 @@ def main(
             for name, c in result["checks"].items():
                 print(f"  {name}: {c['value']} -> {'pass' if c['pass'] else 'fail'}", file=out)
             return 0
-        _, criteria_sha = verified_criteria(results_dir)
+        criteria, criteria_sha = verified_criteria(results_dir)
+        if tag not in [m["tag"] for m in criteria["models_in_order"]]:
+            raise ValueError(f"{tag} is not in the criteria {CRITERIA_NAME}")
         concurrency = entry["client_concurrency"]
         if concurrency not in (1, PROBED_CONCURRENCY):
             raise ValueError(f"client concurrency {concurrency} has no run path")
@@ -656,27 +783,40 @@ def main(
     policy = make_policy(tag)
     log = SessionLog(runs_dir, _session_log(tag))
     server = server_of()
-    checks = study_checks(policy, tag, results_dir, engine, server)
-    session = len(session_starts(_events(runs_dir, tag))) + 1
+    environment, memory_start = environment_of(), memory()
+    started = len(session_starts(_events(runs_dir / _session_log(tag))))
+    checks = study_checks(
+        policy,
+        tag,
+        results_dir,
+        engine,
+        server,
+        environment,
+        memory_start["swap_used_mb"],
+        started,
+    )
+    session = started + 1
     fields = {
         "fingerprint": fingerprint(policy, tag, plan, runs_dir, root, criteria_sha, engine, server),
         "session": session,
-        "memory_start": memory(),
+        "memory_start": memory_start,
+        "environment": environment,
     }
-    if concurrency == 1:
-        code = run_one_at_a_time(
-            plan,
-            policy,
-            checks,
-            root=root,
-            runs_dir=runs_dir,
-            session_log=_session_log(tag),
-            fields=fields,
-            out=out,
-            err=err,
-        )
-    else:
-        code = bench_main(
+
+    def execute() -> int:
+        if concurrency == 1:
+            return run_one_at_a_time(
+                plan,
+                policy,
+                checks,
+                root=root,
+                runs_dir=runs_dir,
+                session_log=_session_log(tag),
+                fields=fields,
+                out=out,
+                err=err,
+            )
+        return bench_main(
             ["run", "--runs-dir", str(runs_dir), "--root", str(root)],
             policy_factory=lambda: policy,
             preflight=lambda _: checks,
@@ -687,8 +827,14 @@ def main(
             err=err,
             session_fields=fields,
         )
+
+    if not preflight_ok(checks):
+        return execute()  # 점검 실패를 출력하고 기록만 한다
+    samples = SessionLog(runs_dir, _monitor_log(tag))
+    with s3env.monitor(samples, sample, session=session, interval_s=s3s.MONITOR_INTERVAL_S):
+        code = execute()
     # 실행이 실제로 시작된 경우(세션 시작 기록이 생긴 경우)에만 끝 스왑을 남긴다
-    if len(session_starts(_events(runs_dir, tag))) >= session:
+    if len(session_starts(_events(runs_dir / _session_log(tag)))) >= session:
         log.write("memory_end", session=session, **memory())
     return code
 

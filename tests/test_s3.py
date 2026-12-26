@@ -48,12 +48,16 @@ def _span(name: str) -> tuple[int, int]:
 def test_study3_splits_do_not_overlap_used_or_screening_seeds() -> None:
     screening = _span(s3s.SCREENING[0])
     assert screening == (2_000_000, 2_000_019)
+    response = _span(s3s.SKILL_RESPONSE[0])
+    screening_v3 = _span(s3s.SCREENING_V3[0])
+    assert screening_v3 == (2_002_000, 2_002_019)
     main = [_span(name) for name, _, _ in s3s.MAIN_SPLITS]
-    for lo, hi in [*main, screening]:
+    checks = [screening, response, screening_v3]
+    for lo, hi in [*main, *checks]:
         assert all(hi < a or lo > b for a, b in USED_RANGES), (lo, hi)
-    spans = sorted([*main, screening])
+    spans = sorted([*main, *checks])
     assert all(a[1] < b[0] for a, b in itertools.pairwise(spans))
-    assert all(lo > screening[1] for lo, _ in main)
+    assert all(lo > screening_v3[1] for lo, _ in main)
 
 
 def test_study3_split_sizes_follow_009b() -> None:
