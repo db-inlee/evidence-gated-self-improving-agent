@@ -1,0 +1,134 @@
+{
+ "checks": {
+  "B1_format_errors": {
+   "pass": true,
+   "value": 0.0
+  },
+  "B2_loop_completion": {
+   "pass": true,
+   "value": 1.0
+  },
+  "B3_ceiling_cells": {
+   "pass": true,
+   "value": 4
+  },
+  "B4_room_cells": {
+   "pass": true,
+   "value": 2
+  },
+  "B5_floor_cells": {
+   "pass": true,
+   "value": 2
+  },
+  "B6_failure_cells": {
+   "pass": true,
+   "value": 4
+  },
+  "B7_mean_seconds": {
+   "pass": true,
+   "value": 7.90712155294168
+  },
+  "B8_swap": {
+   "pass": false,
+   "value": 3399.0
+  }
+ },
+ "criteria_sha256": "01528a7dde7a842791aec10cc712c4666a91041f9584713257b03d8309d7b72c",
+ "descriptive": {
+  "same_seed_replay": {
+   "pairs": 30,
+   "same_action": 30,
+   "same_action_rate": 1.0,
+   "same_llm_seed": 30,
+   "same_tool_sequence": 30,
+   "same_tool_sequence_rate": 1.0
+  }
+ },
+ "fingerprint": {
+  "chip": "Apple M3",
+  "client_concurrency": 1,
+  "code_commit": "4cbb4731707bd76c10d81fb115e31d9cf4786b66",
+  "config_id": "d5aa861b1e4e",
+  "criteria_sha256": "01528a7dde7a842791aec10cc712c4666a91041f9584713257b03d8309d7b72c",
+  "engine": "mlx",
+  "hw_model": "Mac15,3",
+  "model": "gemma4:12b",
+  "model_digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+  "ollama_version": "0.40.3",
+  "plan_sha256": "e89080e18edac998f8f92c41581f3bee5912801f41e994a0d02773994cc44675",
+  "policy_id": "ollama:gemma4:12b",
+  "replay_store_paths": [
+   "/Users/lee/Desktop/toy/evidence-gated-self-improving-agent/runs/s3_screening_replay/ollama__gemma4__12b__d5aa861b1e4e/e9b4996f7529/bf65e569ae37.jsonl"
+  ],
+  "s0_skill_id": "bf65e569ae37",
+  "server": {
+   "config": {
+    "OLLAMA_CONTEXT_LENGTH": "0",
+    "OLLAMA_FLASH_ATTENTION": "false",
+    "OLLAMA_HOST": "http://127.0.0.1:11434",
+    "OLLAMA_KEEP_ALIVE": "5m0s",
+    "OLLAMA_KV_CACHE_TYPE": "",
+    "OLLAMA_LOAD_TIMEOUT": "5m0s",
+    "OLLAMA_MAX_LOADED_MODELS": "0",
+    "OLLAMA_MAX_QUEUE": "512",
+    "OLLAMA_MODELS": "~/.ollama/models",
+    "OLLAMA_NUM_PARALLEL": "2"
+   },
+   "launcher": "terminal ollama serve (app not running)"
+  },
+  "server_num_parallel": 2,
+  "store_paths": [
+   "/Users/lee/Desktop/toy/evidence-gated-self-improving-agent/runs/s3_screening/ollama__gemma4__12b__d5aa861b1e4e/e9b4996f7529/bf65e569ae37.jsonl"
+  ],
+  "think": false,
+  "tool_spec_id": "e9b4996f7529"
+ },
+ "metrics": {
+  "cells": {
+   "bad_deployment/L1": {
+    "cd": 1.0,
+    "episodes": 40,
+    "es": 0.0,
+    "failures": 40
+   },
+   "bad_deployment/L2": {
+    "cd": 1.0,
+    "episodes": 40,
+    "es": 0.0,
+    "failures": 40
+   },
+   "dependency_failure/L1": {
+    "cd": 1.0,
+    "episodes": 40,
+    "es": 1.0,
+    "failures": 0
+   },
+   "dependency_failure/L2": {
+    "cd": 1.0,
+    "episodes": 40,
+    "es": 1.0,
+    "failures": 0
+   },
+   "traffic_spike/L1": {
+    "cd": 0.0,
+    "episodes": 40,
+    "es": 0.0,
+    "failures": 40
+   },
+   "traffic_spike/L2": {
+    "cd": 0.0,
+    "episodes": 40,
+    "es": 0.0,
+    "failures": 40
+   }
+  },
+  "episodes": 240,
+  "format_error_rate": 0.0,
+  "loop_completion": 1.0,
+  "mean_seconds": 7.90712155294168,
+  "swap_increase_mb": 3399.0
+ },
+ "model": "gemma4:12b",
+ "pass": false,
+ "status": "screening"
+}
