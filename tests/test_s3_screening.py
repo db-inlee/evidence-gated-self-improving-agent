@@ -1,11 +1,14 @@
 """Study 3 base-rate 점검 진입점(`evidencegate.s3.screening`).
 
-LLM 호출 없이 가짜 정책으로만 돈다.
+LLM 호출 없이 가짜 정책으로만 돈다. 모델 항목은 시험용으로 주입한다(실제 모델 고정은
+`s3.settings.SCREENING_MODELS`).
 """
 
 import hashlib
 import io
 import json
+import shutil
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -18,13 +21,19 @@ from evidencegate.s3 import settings as s3s
 from evidencegate.skills import Skill
 from opsworld.agent_env import AgentEnv
 
-TAG = "gemma4:12b"
+TAG = "gemma4:12b-it-qat"
+DIGEST = "a" * 64
+MODEL = {"tag": TAG, "digest": DIGEST, "think": False, "engine": "llamacpp", "parallel": 2}
 CELLS = [
     (f, lv)
     for f in ("bad_deployment", "dependency_failure", "traffic_spike")
     for lv in ("L1", "L2")
 ]
-DIGEST = s3s.SCREENING_MODELS[0]["digest"]
+
+
+@pytest.fixture(autouse=True)
+def _model(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(s3s, "SCREENING_MODELS", (dict(MODEL),))
 
 
 def good_config(**changes: Any) -> dict[str, Any]:
@@ -34,10 +43,7 @@ def good_config(**changes: Any) -> dict[str, Any]:
         "model_digest": DIGEST,
         "ollama_version": s3s.OLLAMA_VERSION,
         "think": False,
-        "parallel": {
-            "client_concurrency": s3s.PARALLEL,
-            "server_num_parallel": s3s.PARALLEL,
-        },
+        "parallel": {"client_concurrency": 2, "server_num_parallel": 2},
         "machine": dict(s3s.MACHINE),
     }
     config.update(changes)
@@ -58,10 +64,40 @@ class FakePolicy:
 
 
 class Probe:
-    ratio, ratios, single_s, concurrent_s, max_ratio, parallel = 1.3, (1.3,), 5.0, 6.5, 1.68, True
+    ratio, ratios, single_s, concurrent_s, max_ratio = 1.3, (1.3,), 5.0, 6.5, 1.68
+
+    def __init__(self, parallel: bool = True) -> None:
+        self.parallel = parallel
 
 
-def cli(tmp_path: Path, *args: str, policy: FakePolicy | None = None) -> tuple[int, str]:
+class Memory:
+    """호출마다 정해진 스왑 사용량을 돌려준다."""
+
+    def __init__(self, values: list[float]) -> None:
+        self.values = list(values)
+
+    def __call__(self) -> dict[str, float]:
+        return {"swap_used_mb": self.values.pop(0) if self.values else 0.0}
+
+
+@pytest.fixture
+def results(tmp_path: Path) -> Iterator[Path]:
+    """v1 기준(저장소에 고정된 원본)을 복사해 둔 결과 폴더."""
+    out = tmp_path / "results"
+    out.mkdir()
+    for name in ("screening-criteria.json", "screening-criteria.json.sha256"):
+        shutil.copy(REPO_ROOT / "results" / "study-3" / name, out / name)
+    yield out
+
+
+def cli(
+    tmp_path: Path,
+    *args: str,
+    policy: FakePolicy | None = None,
+    probe_ok: bool = True,
+    memory: Memory | None = None,
+    engine: str = "llamacpp",
+) -> tuple[int, str]:
     out = io.StringIO()
     code = sc.main(
         [
@@ -74,12 +110,20 @@ def cli(tmp_path: Path, *args: str, policy: FakePolicy | None = None) -> tuple[i
             str(tmp_path / "results"),
         ],
         policy_factory=lambda tag: policy or FakePolicy(),
-        probe=lambda tag: Probe(),
-        memory=lambda: {"swap_used_mb": 0.0},
+        probe=lambda tag: Probe(probe_ok),
+        memory=memory or Memory([0.0, 0.0]),
+        engine_of=lambda tag: engine,
         out=out,
         err=out,
     )
     return code, out.getvalue()
+
+
+def _events(tmp_path: Path) -> list[dict[str, Any]]:
+    path = tmp_path / "runs" / "s3" / f"screening-{sc._slug(TAG)}-sessions.jsonl"
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines() if line]
 
 
 def test_seeds_outside_the_screening_range_are_refused() -> None:
@@ -91,29 +135,51 @@ def test_seeds_outside_the_screening_range_are_refused() -> None:
     assert [(b.name, b.split, b.repeat, len(b.cases)) for b in plan] == [
         ("S0", "s3_screening", 0, 120),
         ("S0", "s3_screening", 1, 120),
+        ("S0", "s3_screening_replay", 0, 30),
     ]
     seeds = {c[2] for b in plan for c in b.cases}
     assert min(seeds) == 2_000_000 and max(seeds) == 2_000_019
+    assert {c[2] for c in plan[2].cases} == set(range(2_000_000, 2_000_005))
 
 
-def test_criteria_are_written_once_with_their_sha256(tmp_path: Path) -> None:
-    code, _ = cli(tmp_path, "write-criteria")
-    assert code == 0
-    path = tmp_path / "results" / "screening-criteria.json"
-    digest = (tmp_path / "results" / "screening-criteria.json.sha256").read_text().split()[0]
+def test_v2_criteria_supersede_v1_and_keep_its_rules(tmp_path: Path, results: Path) -> None:
+    code, text = cli(tmp_path, "write-criteria")
+    assert code == 0, text
+    v1 = json.loads((results / "screening-criteria.json").read_text())
+    path = results / "screening-criteria.v2.json"
+    v2 = json.loads(path.read_text())
+    digest = (results / "screening-criteria.v2.json.sha256").read_text().split()[0]
     assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
-    data = json.loads(path.read_text())
-    assert data["rules"]["max_mean_seconds"] == s3s.MAX_MEAN_SECONDS == 30.0
-    assert data["rules"]["min_failure_cells"] == 2 and data["judgement"].startswith("point")
+    assert v2["version"] == 2 and v2["rules"] == v1["rules"]
+    assert v2["supersedes"] == {"file": "screening-criteria.json", "sha256": sc.V1_SHA256}
+    assert "사전 점검 실패" in v2["change_reason"] and "점검 데이터 없음" in v2["change_reason"]
+    assert set(v2["changed"]) == {"model_tag", "model_digest", "engine", "parallel"}
+    assert v2["changed"]["engine"] == {"v1": "mlx", "v2": "llamacpp"}
+    assert v2["descriptive"]["same_seed_replay"]["per_cell"] == 5
     code, text = cli(tmp_path, "write-criteria")
     assert code == 1 and "already exists" in text
+    assert hashlib.sha256((results / "screening-criteria.json").read_bytes()).hexdigest() == (
+        sc.V1_SHA256
+    )
 
 
-def test_run_refuses_without_matching_criteria(tmp_path: Path) -> None:
+def test_v2_needs_an_intact_v1_and_a_fixed_digest(
+    tmp_path: Path, results: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (results / "screening-criteria.json").write_text("{}\n")
+    code, text = cli(tmp_path, "write-criteria")
+    assert code == 1 and "v1" in text
+    shutil.copy(REPO_ROOT / "results/study-3/screening-criteria.json", results)
+    monkeypatch.setattr(s3s, "SCREENING_MODELS", ({**MODEL, "digest": None},))
+    code, text = cli(tmp_path, "write-criteria")
+    assert code == 1 and "digest" in text
+
+
+def test_run_accepts_only_the_v2_criteria(tmp_path: Path, results: Path) -> None:
     code, text = cli(tmp_path, "run", "--model", TAG)
     assert code == 1 and "criteria" in text
     cli(tmp_path, "write-criteria")
-    path = tmp_path / "results" / "screening-criteria.json"
+    path = results / "screening-criteria.v2.json"
     path.write_text(path.read_text().replace("30.0", "40.0"))
     code, text = cli(tmp_path, "run", "--model", TAG)
     assert code == 1 and "criteria" in text
@@ -131,7 +197,7 @@ def test_run_refuses_without_matching_criteria(tmp_path: Path) -> None:
     ],
 )
 def test_a_mismatched_setting_stops_the_run(
-    tmp_path: Path, change: dict[str, Any], name: str
+    tmp_path: Path, results: Path, change: dict[str, Any], name: str
 ) -> None:
     cli(tmp_path, "write-criteria")
     code, text = cli(tmp_path, "run", "--model", TAG, policy=FakePolicy(good_config(**change)))
@@ -139,26 +205,62 @@ def test_a_mismatched_setting_stops_the_run(
     assert not (tmp_path / "runs" / "s3_screening").exists()
 
 
-def test_unknown_models_are_refused(tmp_path: Path) -> None:
+def test_a_different_engine_stops_the_run(tmp_path: Path, results: Path) -> None:
+    cli(tmp_path, "write-criteria")
+    code, text = cli(tmp_path, "run", "--model", TAG, engine="mlx")
+    assert code == 1 and "FAIL engine" in text
+
+
+def test_unknown_models_are_refused(tmp_path: Path, results: Path) -> None:
     cli(tmp_path, "write-criteria")
     code, text = cli(tmp_path, "run", "--model", "gpt-oss:20b")
     assert code == 1 and "not a screening model" in text
 
 
-def test_run_then_judge_writes_one_mechanical_result(tmp_path: Path) -> None:
+def test_failed_preflight_leaves_no_values_for_judging(tmp_path: Path, results: Path) -> None:
+    cli(tmp_path, "write-criteria")
+    cli(tmp_path, "run", "--model", TAG, policy=FakePolicy(good_config(think=True)))
+    assert not [
+        e for e in _events(tmp_path) if e["event"] in ("memory", "memory_end", "session_start")
+    ]
+
+
+def test_failed_probe_leaves_no_values_for_judging(tmp_path: Path, results: Path) -> None:
+    cli(tmp_path, "write-criteria")
+    code, _ = cli(tmp_path, "run", "--model", TAG, probe_ok=False)
+    assert code == 1
+    assert not [
+        e for e in _events(tmp_path) if e["event"] in ("memory", "memory_end", "session_start")
+    ]
+
+
+def test_a_failed_attempt_does_not_leak_into_the_next_judgement(
+    tmp_path: Path, results: Path
+) -> None:
+    cli(tmp_path, "write-criteria")
+    cli(tmp_path, "run", "--model", TAG, probe_ok=False, memory=Memory([3920.0, 7898.0]))
+    code, text = cli(tmp_path, "run", "--model", TAG, memory=Memory([100.0, 100.0]))
+    assert code == 0, text
+    code, text = cli(tmp_path, "judge", "--model", TAG)
+    assert code == 0, text
+    result = json.loads((results / f"screening-{sc._slug(TAG)}.json").read_text())
+    assert result["checks"]["B8_swap"] == {"value": 0.0, "pass": True}
+
+
+def test_run_then_judge_writes_one_mechanical_result(tmp_path: Path, results: Path) -> None:
     cli(tmp_path, "write-criteria")
     code, text = cli(tmp_path, "run", "--model", TAG)
     assert code == 0, text
     code, text = cli(tmp_path, "judge", "--model", TAG)
     assert code == 0, text
-    out = tmp_path / "results" / "screening-gemma4-12b.json"
+    out = results / f"screening-{sc._slug(TAG)}.json"
     result = json.loads(out.read_text())
-    criteria = tmp_path / "results" / "screening-criteria.json"
-    assert result["criteria_sha256"] == hashlib.sha256(criteria.read_bytes()).hexdigest()
+    v2 = results / "screening-criteria.v2.json"
+    assert result["criteria_sha256"] == hashlib.sha256(v2.read_bytes()).hexdigest()
     fp = result["fingerprint"]
     assert fp["hw_model"] == "Mac15,3" and fp["ollama_version"] == "0.40.3"
     assert fp["think"] is False and fp["server_num_parallel"] == 2
-    assert fp["model_digest"] == DIGEST
+    assert fp["model_digest"] == DIGEST and fp["engine"] == "llamacpp"
     m = result["metrics"]
     assert m["episodes"] == 240
     assert m["cells"]["dependency_failure/L1"]["cd"] == 1.0
@@ -168,13 +270,16 @@ def test_run_then_judge_writes_one_mechanical_result(tmp_path: Path) -> None:
     assert result["checks"]["B5_floor_cells"]["pass"] is False
     assert result["checks"]["B1_format_errors"]["pass"] is True
     assert result["pass"] is False
-    digest = (tmp_path / "results" / "screening-gemma4-12b.json.sha256").read_text().split()[0]
+    replay = result["descriptive"]["same_seed_replay"]
+    assert replay["pairs"] == 30 and replay["same_action"] == 30
+    assert replay["same_tool_sequence"] == 30 and "same_action" not in result["checks"]
+    digest = (results / f"screening-{sc._slug(TAG)}.json.sha256").read_text().split()[0]
     assert hashlib.sha256(out.read_bytes()).hexdigest() == digest
     code, text = cli(tmp_path, "judge", "--model", TAG)
     assert code == 1 and "already exists" in text
 
 
-def test_judge_refuses_an_incomplete_run(tmp_path: Path) -> None:
+def test_judge_refuses_when_nothing_ran(tmp_path: Path, results: Path) -> None:
     cli(tmp_path, "write-criteria")
     code, text = cli(tmp_path, "judge", "--model", TAG)
     assert code == 1 and "no screening session" in text
@@ -193,8 +298,9 @@ def test_decide_is_mechanical_on_point_estimates() -> None:
         "swap_increase_mb": 0.0,
         "cells": cells,
     }
-    checks, ok = sc.decide(metrics, sc.criteria_dict()["rules"])
+    rules = json.loads((REPO_ROOT / "results/study-3/screening-criteria.json").read_text())["rules"]
+    checks, ok = sc.decide(metrics, rules)
     assert ok is True  # 경계값은 모두 통과 쪽(≤, ≥)
     metrics["mean_seconds"] = 30.01
-    checks, ok = sc.decide(metrics, sc.criteria_dict()["rules"])
+    checks, ok = sc.decide(metrics, rules)
     assert ok is False and checks["B7_mean_seconds"]["pass"] is False

@@ -1,19 +1,23 @@
-"""Study 3 base-rate 점검(계획 `plans/study-3-plan.md` 2·3절). S0만 실행한다(proposer 호출 없음).
+"""Study 3 base-rate 점검(계획 `plans/study-3-plan.md` 2·3·11절). S0만 실행한다(proposer 호출 없음).
 
-    uv run python -m evidencegate.s3.screening write-criteria       # 실행 전 기준 고정(한 번만)
-    uv run python -m evidencegate.s3.screening run --model gemma4:12b
-    uv run python -m evidencegate.s3.screening judge --model gemma4:12b
+    uv run python -m evidencegate.s3.screening write-criteria       # 실행 전 기준 v2 고정(한 번만)
+    uv run python -m evidencegate.s3.screening run --model <태그>
+    uv run python -m evidencegate.s3.screening judge --model <태그>
 
-- 기준 파일: `results/study-3/screening-criteria.json`(+ `.sha256`). 값은 `s3.settings`에서 오며
-  한 번만 쓴다. `run`과 `judge`는 기준 파일이 기록된 sha256과 같을 때만 돈다.
-- `run`: 계획은 S0, `s3_screening`(seed 2,000,000 ~ 2,000,019), 반복 0과 1(240 에피소드)이다.
-  선별 범위 밖 seed는 거부한다. 기존 실행기(`bench_runner.main`)에 정책·점검·탐침을 주입한다.
-  점검은 장비, Ollama 버전, 모델 digest, thinking off, 병렬 값, 기준 해시이고, 하나라도 다르면
-  아무것도 실행하지 않는다. 지문은 세션 시작 기록(`runs/s3/screening-<모델>-sessions.jsonl`)에
-  남고, 시작·끝의 스왑 사용량도 같은 기록에 남긴다.
-- `judge`: 기록에서 칸별 CD·ES, 형식 오류율, 루프 완료율, 평균 시간, 스왑 증가를 계산해 기준을
-  점추정값으로 기계적으로 판정한다. 결과(`results/study-3/screening-<모델>.json` + `.sha256`)는
-  한 번만 쓰고(덮어쓰기 거부), 기준 파일 해시와 지문을 담는다. CD·ES는 판정 때만 계산한다.
+- 기준: v1(`results/study-3/screening-criteria.json`, 2026-12-25 고정)은 그대로 보존한다. 사전 점검
+  실패(점검 데이터 없음) 뒤 모델 태그·digest·엔진·병렬 값만 바꾼 v2
+  (`screening-criteria.v2.json` + `.sha256`)를 한 번만 쓴다. 기준 수치는 v1과 같다. `run`과
+  `judge`는 v2가 기록된 sha256과 같을 때만 돈다.
+- `run`: 계획은 S0, `s3_screening`(seed 2,000,000 ~ 2,000,019) 반복 0·1(240 에피소드)과, 같은
+  seed 재실행 `s3_screening_replay`(앞 칸당 5개, 반복 0, 30 에피소드)다. 선별 범위 밖 seed는
+  거부한다. 점검(장비, Ollama 버전, 모델 digest, 엔진, thinking off, 병렬 값, 기준 해시) 중 하나라도
+  다르면 아무것도 실행하지 않는다.
+- 판정용 값은 실행이 실제로 시작된 세션에만 남긴다: 시작 스왑은 세션 시작 기록(지문과 함께), 끝
+  스왑은 같은 세션 번호의 `memory_end` 기록. 사전 점검이나 병렬 탐침에서 멈춘 시도는 아무 값도
+  남기지 않는다.
+- `judge`: 칸별 CD·ES, 형식 오류율, 루프 완료율, 평균 시간, 스왑 증가로 기준을 점추정값으로
+  기계적으로 판정한다. 같은 seed 재실행의 최종 행동·도구 호출 순서 일치율은 기술 통계로만 적는다.
+  결과는 한 번만 쓰고(덮어쓰기 거부), 기준 해시와 지문을 담는다.
 """
 
 import argparse
@@ -43,8 +47,16 @@ from evidencegate.s3.splits import split_cases
 from evidencegate.store import EpisodeStore
 
 RESULTS_DIR = Path("results/study-3")
-CRITERIA_NAME = "screening-criteria.json"
-CRITERIA_VERSION = 1
+V1_NAME = "screening-criteria.json"
+V1_SHA256 = "3118a4f26b31fe1932bdeb300661489d8122230ae2d3be9f5bc1bb15840a9011"
+CRITERIA_NAME = "screening-criteria.v2.json"
+V1_ENGINE = "mlx"  # v1의 gemma4:12b(nvfp4)가 적재된 엔진(2026-12-25 진단, 서버 로그)
+CHANGE_REASON = (
+    "사전 점검 실패(2026-12-25 23:55, 병렬 탐침 ratio 1.988 > 1.68; gemma4:12b nvfp4는 MLX "
+    "엔진이라 요청을 하나씩 처리). 점검 데이터 없음(에피소드·판정 파일 0). 기준 수치는 v1 "
+    "그대로이고, 바뀌는 것은 모델 태그·digest·엔진·병렬 값뿐이다."
+)
+BENCH_WORKERS = 2  # bench_runner.main이 쓰는 동시 수(고정)
 
 
 def _slug(tag: str) -> str:
@@ -75,51 +87,57 @@ def _write_once(path: Path, data: Any) -> str:
 # ---------------------------------------------------------------------------
 
 
-def criteria_dict() -> dict[str, Any]:
-    name, offset, per_cell = s3s.SCREENING
-    return {
-        "version": CRITERIA_VERSION,
-        "decided": "2026-12-25 David (plans/study-3-plan.md sections 2, 3 and 10)",
-        "split": {"name": name, "first_seed": offset, "per_cell": per_cell},
-        "repeats": list(s3s.SCREENING_REPEATS),
-        "skill": {"name": S0_NAME, "skill_id": S0_SKILL_ID},
-        "models_in_order": [dict(m) for m in s3s.SCREENING_MODELS],
-        "engine": {
-            "ollama_version": s3s.OLLAMA_VERSION,
-            "parallel": s3s.PARALLEL,
-            "think": s3s.THINK,
-            "machine": dict(s3s.MACHINE),
-        },
-        "rules": {
-            "max_format_error_rate": s3s.MAX_FORMAT_ERROR_RATE,
-            "min_loop_completion": s3s.MIN_LOOP_COMPLETION,
-            "ceiling_cd": s3s.CEILING_CD,
-            "min_ceiling_cells": s3s.MIN_CEILING_CELLS,
-            "room_cd": s3s.ROOM_CD,
-            "min_room_cells": s3s.MIN_ROOM_CELLS,
-            "floor_cd": s3s.FLOOR_CD,
-            "max_floor_cells": s3s.MAX_FLOOR_CELLS,
-            "min_failure_cells": s3s.MIN_FAILURE_CELLS,
-            "max_mean_seconds": s3s.MAX_MEAN_SECONDS,
-            "max_swap_increase_mb": 0.0,
-        },
-        "judgement": (
-            "point estimates over both repeats; every rule must pass; bounds are inclusive "
-            "(<= for maxima, >= for minima); no rule is relaxed after the result"
-        ),
-        "order": (
-            "gemma4:12b (think off) first; if it passes it is fixed. If it fails, "
-            "gemma4:26b-a4b-it-qat (think off) after David approves the install and the measured "
-            "memory fits; if both fail, Study 3 stops"
-        ),
-    }
+def _v1(results_dir: Path) -> dict[str, Any]:
+    path = results_dir / V1_NAME
+    if not path.exists() or _sha(path) != V1_SHA256:
+        raise ValueError(f"criteria v1 {path} is missing or differs from {V1_SHA256}")
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data
+
+
+def criteria_v2(results_dir: Path) -> dict[str, Any]:
+    v1 = _v1(results_dir)
+    model = dict(s3s.SCREENING_MODELS[0])
+    if model["digest"] is None:
+        raise ValueError(
+            f"{model['tag']}: model digest is not fixed yet (pull and record it first)"
+        )
+    old = v1["models_in_order"][0]
+    data = dict(v1)
+    data.update(
+        {
+            "version": 2,
+            "decided": "2026-12-26 David (plans/study-3-plan.md section 14)",
+            "supersedes": {"file": V1_NAME, "sha256": V1_SHA256},
+            "change_reason": CHANGE_REASON,
+            "changed": {
+                "model_tag": {"v1": old["tag"], "v2": model["tag"]},
+                "model_digest": {"v1": old["digest"], "v2": model["digest"]},
+                "engine": {"v1": V1_ENGINE, "v2": model["engine"]},
+                "parallel": {"v1": v1["engine"]["parallel"], "v2": model["parallel"]},
+            },
+            "models_in_order": [dict(m) for m in s3s.SCREENING_MODELS],
+            "engine": {**v1["engine"], "parallel": model["parallel"], "runner": model["engine"]},
+            "descriptive": {
+                "same_seed_replay": {
+                    "split": s3s.REPLAY_SPLIT,
+                    "per_cell": s3s.REPLAY_PER_CELL,
+                    "repeat": 0,
+                    "measures": ["same final action", "same tool call sequence"],
+                    "role": "descriptive only; not a pass criterion",
+                }
+            },
+        }
+    )
+    return data
 
 
 def write_criteria(results_dir: Path) -> str:
-    return _write_once(results_dir / CRITERIA_NAME, criteria_dict())
+    return _write_once(results_dir / CRITERIA_NAME, criteria_v2(results_dir))
 
 
 def verified_criteria(results_dir: Path) -> tuple[dict[str, Any], str]:
+    """기준 v2만 받는다(v1은 보존만, 실행에 쓰지 않는다)."""
     path = results_dir / CRITERIA_NAME
     sha_path = path.with_name(path.name + ".sha256")
     if not path.exists() or not sha_path.exists():
@@ -127,7 +145,10 @@ def verified_criteria(results_dir: Path) -> tuple[dict[str, Any], str]:
     digest = _sha(path)
     if sha_path.read_text().split()[0] != digest:
         raise ValueError(f"screening criteria {path} differs from its recorded sha256")
-    return json.loads(path.read_text(encoding="utf-8")), digest
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("version") != 2 or data.get("supersedes", {}).get("sha256") != V1_SHA256:
+        raise ValueError(f"screening criteria {path} is not the v2 that supersedes v1")
+    return data, digest
 
 
 # ---------------------------------------------------------------------------
@@ -145,11 +166,16 @@ def check_seeds(cases: Sequence[CaseId]) -> None:
 def screening_plan(root: Path) -> tuple[Block, ...]:
     name = s3s.SCREENING[0]
     cases = tuple(split_cases(name))
-    check_seeds(cases)
-    return tuple(
+    replay = tuple(split_cases(s3s.REPLAY_SPLIT))
+    check_seeds(cases + replay)
+    blocks = [
         Block(i, S0_NAME, "s0", S0_SKILL_ID, S0_PATH, name, repeat, cases)
         for i, repeat in enumerate(s3s.SCREENING_REPEATS)
+    ]
+    blocks.append(
+        Block(len(blocks), S0_NAME, "s0", S0_SKILL_ID, S0_PATH, s3s.REPLAY_SPLIT, 0, replay)
     )
+    return tuple(blocks)
 
 
 def model_entry(tag: str) -> dict[str, Any]:
@@ -159,7 +185,16 @@ def model_entry(tag: str) -> dict[str, Any]:
     raise ValueError(f"{tag} is not a screening model; expected one of the planned models")
 
 
-def study_checks(policy: Policy, tag: str, results_dir: Path) -> list[Check]:
+def runner_of(tag: str, url: str) -> str:
+    """Ollama `/api/tags`의 `details.runner`(llamacpp / mlx). 모델을 실행하지 않는다."""
+    models = httpx.get(f"{url}/api/tags", timeout=10).json().get("models", [])
+    for m in models:
+        if tag in (m.get("name"), m.get("model")):
+            return str(m.get("details", {}).get("runner", "unknown"))
+    return "missing"
+
+
+def study_checks(policy: Policy, tag: str, results_dir: Path, engine: str) -> list[Check]:
     """모든 단계 시작 때 대조할 고정값. 하나라도 다르면 실행하지 않는다."""
     config = policy.config
     entry = model_entry(tag)
@@ -175,9 +210,10 @@ def study_checks(policy: Policy, tag: str, results_dir: Path) -> list[Check]:
     out.append(Check("ollama_version", version == s3s.OLLAMA_VERSION, f"{version}"))
     digest_ok = entry["digest"] is not None and config.get("model_digest") == entry["digest"]
     out.append(Check("model_digest", digest_ok, f"{config.get('model_digest')}"))
+    out.append(Check("engine", engine == entry["engine"], f"{engine} (expected {entry['engine']})"))
     out.append(Check("think", config.get("think") is s3s.THINK, f"{config.get('think')}"))
-    par_ok = parallel == {"client_concurrency": s3s.PARALLEL, "server_num_parallel": s3s.PARALLEL}
-    out.append(Check("parallel", par_ok, f"{parallel}"))
+    want = {"client_concurrency": entry["parallel"], "server_num_parallel": entry["parallel"]}
+    out.append(Check("parallel", parallel == want, f"{parallel}"))
     result = results_dir / f"screening-{_slug(tag)}.json"
     out.append(Check("result_not_written", not result.exists(), f"{result}"))
     return out
@@ -192,8 +228,19 @@ def _code_commit(root: Path) -> str:
         return "unknown"
 
 
+def _paths(policy: Policy, plan: Sequence[Block], runs_dir: Path, split: str) -> list[str]:
+    # 반복이 달라도 같은 스킬·같은 split은 같은 저장 파일을 쓴다: 경로는 한 번씩만
+    return sorted({str(block_store(runs_dir, policy, b).path) for b in plan if b.split == split})
+
+
 def fingerprint(
-    policy: Policy, tag: str, plan: Sequence[Block], runs_dir: Path, root: Path, criteria: str
+    policy: Policy,
+    tag: str,
+    plan: Sequence[Block],
+    runs_dir: Path,
+    root: Path,
+    criteria: str,
+    engine: str,
 ) -> dict[str, Any]:
     c = policy.config
     parallel = c.get("parallel") or {}
@@ -202,6 +249,7 @@ def fingerprint(
         "hw_model": machine.get("hw_model"),
         "chip": machine.get("chip"),
         "ollama_version": c.get("ollama_version"),
+        "engine": engine,
         "client_concurrency": parallel.get("client_concurrency"),
         "server_num_parallel": parallel.get("server_num_parallel"),
         "think": c.get("think"),
@@ -214,8 +262,8 @@ def fingerprint(
         "plan_sha256": plan_sha256(plan),
         "criteria_sha256": criteria,
         "code_commit": _code_commit(root),
-        # 반복이 달라도 같은 스킬은 같은 저장 파일을 쓴다: 경로는 한 번씩만
-        "store_paths": sorted({str(block_store(runs_dir, policy, b).path) for b in plan}),
+        "store_paths": _paths(policy, plan, runs_dir, s3s.SCREENING[0]),
+        "replay_store_paths": _paths(policy, plan, runs_dir, s3s.REPLAY_SPLIT),
     }
 
 
@@ -232,13 +280,24 @@ def _session_log(tag: str) -> str:
     return f"s3/screening-{_slug(tag)}-sessions.jsonl"
 
 
+def _events(runs_dir: Path, tag: str) -> list[dict[str, Any]]:
+    path = runs_dir / _session_log(tag)
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def _starts(events: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [e for e in events if e["event"] == "session_start" and "fingerprint" in e]
+
+
 # ---------------------------------------------------------------------------
 # 판정
 # ---------------------------------------------------------------------------
 
 
 def metrics(records: Sequence[Any], swap_increase_mb: float) -> dict[str, Any]:
-    cells: dict[str, dict[str, Any]] = defaultdict(
+    cells: dict[str, dict[str, int]] = defaultdict(
         lambda: {"episodes": 0, "cd": 0, "es": 0, "failures": 0}
     )
     for r in records:
@@ -273,56 +332,70 @@ def decide(m: dict[str, Any], rules: dict[str, Any]) -> tuple[dict[str, Any], bo
     room = sum(1 for x in cds if x <= rules["room_cd"])
     floor = sum(1 for x in cds if x <= rules["floor_cd"])
     failures = sum(1 for c in m["cells"].values() if c["failures"] > 0)
+    fmt, loop, secs = m["format_error_rate"], m["loop_completion"], m["mean_seconds"]
+    swap = m["swap_increase_mb"]
     checks = {
-        "B1_format_errors": (
-            m["format_error_rate"],
-            m["format_error_rate"] <= rules["max_format_error_rate"],
-        ),
-        "B2_loop_completion": (
-            m["loop_completion"],
-            m["loop_completion"] >= rules["min_loop_completion"],
-        ),
+        "B1_format_errors": (fmt, fmt <= rules["max_format_error_rate"]),
+        "B2_loop_completion": (loop, loop >= rules["min_loop_completion"]),
         "B3_ceiling_cells": (ceiling, ceiling >= rules["min_ceiling_cells"]),
         "B4_room_cells": (room, room >= rules["min_room_cells"]),
         "B5_floor_cells": (floor, floor <= rules["max_floor_cells"]),
         "B6_failure_cells": (failures, failures >= rules["min_failure_cells"]),
-        "B7_mean_seconds": (m["mean_seconds"], m["mean_seconds"] <= rules["max_mean_seconds"]),
-        "B8_swap": (m["swap_increase_mb"], m["swap_increase_mb"] <= rules["max_swap_increase_mb"]),
+        "B7_mean_seconds": (secs, secs <= rules["max_mean_seconds"]),
+        "B8_swap": (swap, swap <= rules["max_swap_increase_mb"]),
     }
     out = {k: {"value": v, "pass": bool(ok)} for k, (v, ok) in checks.items()}
     return out, all(c["pass"] for c in out.values())
 
 
-def _sessions(runs_dir: Path, tag: str) -> list[dict[str, Any]]:
-    path = runs_dir / _session_log(tag)
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+def replay_stats(main: Sequence[Any], replay: Sequence[Any]) -> dict[str, Any]:
+    """같은 seed 재실행 대 반복 0: 최종 행동과 도구 호출 순서의 일치(기술 통계)."""
+
+    def key(r: Any) -> tuple[str, str, int]:
+        return (r.key.family, r.key.level, r.key.incident_seed)
+
+    first = {key(r): r for r in main if r.key.repeat == 0}
+    pairs = [(first[key(r)], r) for r in replay if key(r) in first]
+    same_seed = sum(1 for a, b in pairs if a.llm_seed == b.llm_seed)
+    action = sum(1 for a, b in pairs if a.action == b.action)
+    tools = sum(
+        1 for a, b in pairs if [t.tool for t in a.trace.turns] == [t.tool for t in b.trace.turns]
+    )
+    n = len(pairs)
+    return {
+        "pairs": n,
+        "same_llm_seed": same_seed,
+        "same_action": action,
+        "same_tool_sequence": tools,
+        "same_action_rate": action / n if n else None,
+        "same_tool_sequence_rate": tools / n if n else None,
+    }
 
 
 def judge(tag: str, runs_dir: Path, results_dir: Path) -> dict[str, Any]:
     criteria, digest = verified_criteria(results_dir)
-    events = _sessions(runs_dir, tag)
-    starts = [e for e in events if e["event"] == "session_start" and "fingerprint" in e]
+    events = _events(runs_dir, tag)
+    starts = [e for e in _starts(events) if e["fingerprint"]["criteria_sha256"] == digest]
     if not starts:
         raise ValueError(f"no screening session for {tag} in {runs_dir / _session_log(tag)}")
     fp = starts[-1]["fingerprint"]
-    if fp["criteria_sha256"] != digest:
-        raise ValueError("the run used different screening criteria")
     repeats = set(s3s.SCREENING_REPEATS)
-    records = [
-        r
-        for path in fp["store_paths"]
-        for r in EpisodeStore(Path(path), repair=False).records()
-        if r.key.repeat in repeats
-    ]
-    check_seeds([(r.key.family, r.key.level, r.key.incident_seed) for r in records])
-    expected = len(split_cases(s3s.SCREENING[0])) * len(s3s.SCREENING_REPEATS)
+
+    def load(paths: Sequence[str], keep: Callable[[Any], bool]) -> list[Any]:
+        return [r for p in paths for r in EpisodeStore(Path(p), repair=False).records() if keep(r)]
+
+    records = load(fp["store_paths"], lambda r: r.key.repeat in repeats)
+    replay = load(fp["replay_store_paths"], lambda r: r.key.repeat == 0)
+    check_seeds([(r.key.family, r.key.level, r.key.incident_seed) for r in records + replay])
+    expected = len(split_cases(s3s.SCREENING[0])) * len(repeats)
     if len(records) != expected:
         raise ValueError(f"incomplete run: {len(records)} of {expected} episodes")
-    swaps = [e["swap_used_mb"] for e in events if e["event"] == "memory"]
-    increase = max(swaps) - swaps[0] if swaps else float("inf")
-    m = metrics(records, increase)
+    # 스왑 증가: 실행이 시작된 세션마다 (끝 - 시작) 중 가장 큰 값. 끝 기록이 없는 세션은 무한대.
+    ends = {e["session"]: e["swap_used_mb"] for e in events if e["event"] == "memory_end"}
+    increases = [
+        ends.get(s["session"], float("inf")) - s["memory_start"]["swap_used_mb"] for s in starts
+    ]
+    m = metrics(records, max(0.0, max(increases)))
     checks, ok = decide(m, criteria["rules"])
     result = {
         "status": "screening",
@@ -332,6 +405,7 @@ def judge(tag: str, runs_dir: Path, results_dir: Path) -> dict[str, Any]:
         "metrics": m,
         "checks": checks,
         "pass": ok,
+        "descriptive": {"same_seed_replay": replay_stats(records, replay)},
     }
     _write_once(results_dir / f"screening-{_slug(tag)}.json", result)
     return result
@@ -342,29 +416,26 @@ def judge(tag: str, runs_dir: Path, results_dir: Path) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def _settings(tag: str) -> Any:
+    from evidencegate.ollama_policy import OllamaSettings
+
+    p = model_entry(tag)["parallel"]
+    return OllamaSettings.for_model(tag, think=s3s.THINK, concurrency=p, server_num_parallel=p)
+
+
 def _connect(tag: str, url: str) -> Policy:
     from evidencegate.machine import detect_machine
-    from evidencegate.ollama_policy import OllamaPolicy, OllamaSettings
+    from evidencegate.ollama_policy import OllamaPolicy
 
-    settings = OllamaSettings.for_model(
-        tag, think=s3s.THINK, concurrency=s3s.PARALLEL, server_num_parallel=s3s.PARALLEL
-    )
-    return OllamaPolicy.connect(settings, httpx.Client(base_url=url), machine=detect_machine())
+    client = httpx.Client(base_url=url)
+    return OllamaPolicy.connect(_settings(tag), client, machine=detect_machine())
 
 
 def _probe(tag: str, url: str) -> Any:
-    from evidencegate.ollama_policy import (
-        PARALLEL_PROBE_MAX_RATIO,
-        OllamaSettings,
-        probe_parallelism,
-    )
+    from evidencegate.ollama_policy import PARALLEL_PROBE_MAX_RATIO, probe_parallelism
 
-    settings = OllamaSettings.for_model(
-        tag, think=s3s.THINK, concurrency=s3s.PARALLEL, server_num_parallel=s3s.PARALLEL
-    )
-    return probe_parallelism(
-        httpx.Client(base_url=url), settings, max_ratio=PARALLEL_PROBE_MAX_RATIO
-    )
+    client = httpx.Client(base_url=url)
+    return probe_parallelism(client, _settings(tag), max_ratio=PARALLEL_PROBE_MAX_RATIO)
 
 
 def main(
@@ -373,6 +444,7 @@ def main(
     policy_factory: Callable[[str], Policy] | None = None,
     probe: Callable[[str], Any] | None = None,
     memory: Callable[[], dict[str, float]] = swap_used_mb,
+    engine_of: Callable[[str], str] | None = None,
     out: TextIO = sys.stdout,
     err: TextIO = sys.stderr,
 ) -> int:
@@ -395,7 +467,7 @@ def main(
         if not args.model:
             raise ValueError("--model is required")
         tag: str = args.model
-        model_entry(tag)
+        entry = model_entry(tag)
         if args.command == "judge":
             result = judge(tag, runs_dir, results_dir)
             print(f"screening {tag}: {'PASS' if result['pass'] else 'FAIL'}", file=out)
@@ -403,6 +475,8 @@ def main(
                 print(f"  {name}: {c['value']} -> {'pass' if c['pass'] else 'fail'}", file=out)
             return 0
         _, criteria_sha = verified_criteria(results_dir)
+        if entry["parallel"] != BENCH_WORKERS:
+            raise ValueError(f"parallel {entry['parallel']} run path is not implemented")
         plan = screening_plan(root)
     except (ValueError, FileExistsError) as error:
         print(f"error: {error}", file=err)
@@ -410,12 +484,16 @@ def main(
 
     make_policy = policy_factory or (lambda t: _connect(t, args.ollama_url))
     make_probe = probe or (lambda t: _probe(t, args.ollama_url))
+    engine = (engine_of or (lambda t: runner_of(t, args.ollama_url)))(tag)
     policy = make_policy(tag)
     log = SessionLog(runs_dir, _session_log(tag))
-    checks = study_checks(policy, tag, results_dir)
-    fields = {"fingerprint": fingerprint(policy, tag, plan, runs_dir, root, criteria_sha)}
-    if all(c.ok for c in checks):
-        log.write("memory", when="start", **memory())
+    checks = study_checks(policy, tag, results_dir, engine)
+    session = len(_starts(_events(runs_dir, tag))) + 1
+    fields = {
+        "fingerprint": fingerprint(policy, tag, plan, runs_dir, root, criteria_sha, engine),
+        "session": session,
+        "memory_start": memory(),
+    }
     code = bench_main(
         ["run", "--runs-dir", str(runs_dir), "--root", str(root)],
         policy_factory=lambda: policy,
@@ -427,8 +505,9 @@ def main(
         err=err,
         session_fields=fields,
     )
-    if all(c.ok for c in checks):
-        log.write("memory", when="end", **memory())
+    # 실행이 실제로 시작된 경우(세션 시작 기록이 생긴 경우)에만 끝 스왑을 남긴다
+    if len(_starts(_events(runs_dir, tag))) >= session:
+        log.write("memory_end", session=session, **memory())
     return code
 
 

@@ -20,8 +20,7 @@ from evidencegate.eval_constants import CONFIG_ID, POLICY_ID, TOOL_SPEC_ID
 MACHINE: dict[str, str] = {"hw_model": "Mac15,3", "chip": "Apple M3"}
 # 실행 엔진(David 결정 2026-12-25): 연구 종료까지 업그레이드하지 않는다. 009b·014 기록과 같다.
 OLLAMA_VERSION = "0.40.3"
-# 병렬: 클라이언트 동시 2, 서버 OLLAMA_NUM_PARALLEL 2(009b·014 기록과 같다)
-PARALLEL = 2
+# 병렬 값은 모델 항목마다 둔다(`SCREENING_MODELS`의 "parallel"). 009b·014는 동시 2였다.
 THINK = False  # thinking off(David 결정 2026-12-25)
 
 # 분할: (이름, 첫 incident seed, 칸당 수). 기존 기록 범위(100,000 ~ 1,400,099)와 겹치지 않는다.
@@ -37,13 +36,35 @@ MAIN_SPLITS: tuple[tuple[str, int, int], ...] = (
 SCREENING_REPEATS = (0, 1)
 SCREENING_MODELS: tuple[dict[str, Any], ...] = (
     # 순서대로 점검한다. 앞 모델이 통과하면 확정, 실패하면 다음(설치는 그때 David 승인).
+    # 2026-12-25 사전 점검 실패(gemma4:12b nvfp4는 MLX 엔진이라 병렬 탐침 실패) 뒤 (d) 안:
+    # 같은 12B의 GGUF 태그(llama-server 엔진). 내려받기 승인 전이라 digest가 비어 있고, digest가
+    # 비어 있으면 기준 v2를 쓸 수 없다. 태그는 David 승인으로 확정한다.
     {
-        "tag": "gemma4:12b",
-        "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+        "tag": "gemma4:12b-it-qat",
+        "digest": None,
         "think": False,
+        "engine": "llamacpp",
+        "parallel": 2,
     },
-    {"tag": "gemma4:26b-a4b-it-qat", "digest": None, "think": False},
+    {
+        "tag": "gemma4:26b-a4b-it-qat",
+        "digest": None,
+        "think": False,
+        "engine": "llamacpp",
+        "parallel": 2,
+    },
 )
+# (d)가 병렬 2로 통과하지 못하면 쓰는 (c) 안: 지금 설치된 MLX 형식을 병렬 1로 고정(실행 경로 미구현)
+FALLBACK_PARALLEL_1: dict[str, Any] = {
+    "tag": "gemma4:12b",
+    "digest": "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6",
+    "think": False,
+    "engine": "mlx",
+    "parallel": 1,
+}
+# 같은 seed 재현성(기술 통계, 통과 기준 아님): 선별 seed 앞 칸당 5개를 반복 0과 같은 seed로 한 번 더
+REPLAY_SPLIT = "s3_screening_replay"
+REPLAY_PER_CELL = 5
 # 통과 기준(모든 칸 기준은 점추정으로 판정)
 MAX_FORMAT_ERROR_RATE = 0.02
 MIN_LOOP_COMPLETION = 0.98
